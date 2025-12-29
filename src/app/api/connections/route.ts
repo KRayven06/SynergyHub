@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import ConnectionRequest from "@/models/ConnectionRequest";
 import User from "@/models/User";
+import Notification from "@/models/Notification";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
@@ -21,8 +22,8 @@ export async function GET(req: Request) {
         const requests = await ConnectionRequest.find({
             $or: [{ sender: userId }, { recipient: userId }]
         })
-            .populate("sender", "name email image jobTitle")
-            .populate("recipient", "name email image jobTitle")
+            .populate("sender", "name email image avatarUrl jobTitle")
+            .populate("recipient", "name email image avatarUrl jobTitle")
             .sort({ createdAt: -1 });
 
         return NextResponse.json({ requests });
@@ -79,6 +80,18 @@ export async function POST(req: Request) {
             sender: userId,
             recipient: recipientId,
             status: "pending"
+        });
+
+        // Get sender's name for notification
+        const sender = await User.findById(userId).select("name");
+
+        // Create notification for recipient
+        await Notification.create({
+            userId: recipientId,
+            message: `${sender?.name || 'Someone'} sent you a connection request`,
+            type: "connection",
+            relatedId: userId,
+            read: false,
         });
 
         return NextResponse.json({ message: "Connection request sent", request: newRequest });

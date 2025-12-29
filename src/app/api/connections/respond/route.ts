@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import ConnectionRequest from "@/models/ConnectionRequest";
+import User from "@/models/User";
+import Notification from "@/models/Notification";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
@@ -45,6 +47,18 @@ export async function POST(req: Request) {
         }
 
         await request.save();
+
+        // Create notification when connection is accepted
+        if (action === "accept") {
+            const recipient = await User.findById(userId).select("name");
+            await Notification.create({
+                userId: request.sender,
+                message: `${recipient?.name || 'Someone'} accepted your connection request`,
+                type: "connection",
+                relatedId: userId,
+                read: false,
+            });
+        }
 
         return NextResponse.json({ message: `Request ${action}ed`, request });
 

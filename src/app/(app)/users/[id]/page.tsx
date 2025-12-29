@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Award, Loader2, Mail, Globe, Github, Linkedin, ArrowLeft, Star, UserPlus, MessageSquare, Check, X } from 'lucide-react';
+import { Award, Loader2, Mail, Globe, Github, Linkedin, ArrowLeft, Star, UserPlus, MessageSquare, Check, X, Users as UsersIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from "next-auth/react";
 
@@ -21,6 +21,7 @@ export default function UserProfilePage() {
     const [loading, setLoading] = useState(true);
     const [connectionStatus, setConnectionStatus] = useState<'none' | 'pending' | 'accepted' | 'received'>('none');
     const [requestId, setRequestId] = useState<string | null>(null);
+    const [connectionsCount, setConnectionsCount] = useState(0);
 
     // @ts-ignore
     const currentUserId = session?.user?.id || session?.user?._id;
@@ -41,6 +42,8 @@ export default function UserProfilePage() {
                     if (currentUserId && currentUserId !== userId) {
                         checkConnectionStatus();
                     }
+                    // Fetch connections count for this user
+                    fetchConnectionsCount();
                 } else {
                     console.error("Failed to fetch user");
                 }
@@ -48,6 +51,23 @@ export default function UserProfilePage() {
                 console.error("Error fetching user profile", error);
             } finally {
                 setLoading(false);
+            }
+        };
+
+        const fetchConnectionsCount = async () => {
+            try {
+                const res = await fetch("/api/connections");
+                if (res.ok) {
+                    const data = await res.json();
+                    // Count accepted connections for this user
+                    const userConnections = data.requests.filter((r: any) =>
+                        r.status === "accepted" &&
+                        (r.sender._id === userId || r.recipient._id === userId)
+                    );
+                    setConnectionsCount(userConnections.length);
+                }
+            } catch (error) {
+                console.error("Failed to fetch connections count", error);
             }
         };
 
@@ -156,6 +176,12 @@ export default function UserProfilePage() {
                             <div>
                                 <h1 className="text-3xl font-bold font-headline">{user.name}</h1>
                                 <p className="text-muted-foreground font-medium text-lg">{user.jobTitle || "Member"}</p>
+                                <div className="text-sm text-blue-600 dark:text-blue-400 font-medium mt-1 inline-flex items-center gap-1">
+                                    <UsersIcon className="w-4 h-4" />
+                                    {connectionsCount > 0 ? (
+                                        connectionsCount >= 500 ? '500+ connections' : `${connectionsCount} ${connectionsCount === 1 ? 'connection' : 'connections'}`
+                                    ) : '0 connections'}
+                                </div>
                             </div>
 
                             {/* Actions: Connect / Message */}

@@ -27,7 +27,6 @@ import {
   Settings,
   LogOut,
   ArrowLeft,
-  Search,
   User,
   Users,
   ChevronsUpDown,
@@ -44,6 +43,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import NotificationBell from '@/components/ui/NotificationBell';
 import SynergyHelp from '@/components/SynergyHelp';
+import { GlobalSearch } from '@/components/GlobalSearch';
+import { UserProvider, useUser } from '@/contexts/UserContext';
 
 // Fallback data
 import { demoUser } from '@/lib/data';
@@ -55,40 +56,12 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
 
   const { state, toggleSidebar } = useSidebar();
   const { data: session } = useSession();
-
-  const [currentUser, setCurrentUser] = React.useState({
-    name: session?.user?.name || demoUser.name,
-    email: session?.user?.email || demoUser.email,
-    avatar: session?.user?.image || demoUser.avatarUrl,
-  });
+  const { user } = useUser();
 
   const [isMounted, setIsMounted] = React.useState(false);
 
   React.useEffect(() => {
     setIsMounted(true);
-  }, []);
-
-  React.useEffect(() => {
-    const syncUser = () => {
-      const stored = localStorage.getItem("user");
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          setCurrentUser(prev => ({
-            ...prev,
-            name: parsed.name || prev.name,
-            email: parsed.email || prev.email,
-            avatar: parsed.avatarUrl || parsed.image || prev.avatar
-          }));
-        } catch (e) {
-          console.error("Error syncing user data:", e);
-        }
-      }
-    };
-
-    syncUser();
-    window.addEventListener("user-updated", syncUser);
-    return () => window.removeEventListener("user-updated", syncUser);
   }, []);
 
   React.useEffect(() => {
@@ -102,14 +75,14 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
     await signOut({ callbackUrl: "/" });
   };
 
-  const navItems = [
+  // Memoize navigation items to prevent unnecessary re-renders
+  const navItems = React.useMemo(() => [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/search', label: 'Search Profiles', icon: Search },
     { href: '/projects', label: 'My Projects', icon: FolderKanban },
-    { href: '/network', label: 'My Network', icon: Users },
-  ];
+    { href: '/network', label: 'Connections', icon: Users },
+  ], []);
 
-  const rootPages = ['/dashboard', '/projects', '/settings', '/profile', '/search', '/network'];
+  const rootPages = ['/dashboard', '/projects', '/settings', '/profile', '/network'];
   const showBackButton = !rootPages.includes(pathname);
 
   // Prevent hydration mismatch for the Back button
@@ -128,7 +101,7 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
             <div
               className="flex items-center gap-2 overflow-hidden transition-all duration-300 cursor-pointer"
               onClick={() => state === 'collapsed' && toggleSidebar()}
-              title={state === 'collapsed' ? "Expand Sidebar" : "SynergyHub AI"}
+              title={state === 'collapsed' ? "Click to expand sidebar" : "SynergyHub AI"}
             >
               <Logo className="group-data-[collapsible=icon]:[&_span]:opacity-0 group-data-[collapsible=icon]:[&_span]:w-0 group-data-[collapsible=icon]:[&_span]:hidden transition-all duration-300" />
             </div>
@@ -167,60 +140,82 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
           </SidebarGroup>
         </SidebarContent>
 
-        <SidebarFooter className="p-4 border-t border-border/50 dark:border-white/5">
+        <SidebarFooter className="p-3 border-t border-border/50 dark:border-white/5 bg-gradient-to-t from-muted/20 to-transparent">
           <SidebarMenu>
             <SidebarMenuItem>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
                     size="lg"
-                    className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground hover:bg-white/5 transition-colors border border-transparent hover:border-border/20 dark:hover:border-white/5 overflow-hidden"
+                    className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground hover:bg-white/5 transition-colors border border-transparent hover:border-border/20 dark:hover:border-white/5 overflow-hidden cursor-pointer"
                   >
                     <Avatar className="h-9 w-9 rounded-lg border border-border/50 dark:border-white/10 ring-2 ring-transparent group-hover:ring-primary/20 transition-all shrink-0">
-                      <AvatarImage src={currentUser.avatar || ''} alt={currentUser.name || ''} />
+                      <AvatarImage src={user?.avatarUrl || user?.image || ''} alt={user?.name || ''} />
                       <AvatarFallback className="rounded-lg bg-primary/10 text-primary font-medium">
-                        {currentUser.name ? currentUser.name.charAt(0) : 'U'}
+                        {user?.name ? user.name.charAt(0) : 'U'}
                       </AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 text-left text-sm leading-tight ml-2 transition-all duration-300 group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:opacity-0 overflow-hidden">
-                      <span className="truncate font-semibold">{currentUser.name}</span>
-                      <span className="truncate text-xs text-muted-foreground">{currentUser.email}</span>
+                      <span className="truncate font-semibold">{user?.name || 'User'}</span>
+                      <span className="truncate text-xs text-muted-foreground">{user?.email || ''}</span>
                     </div>
                     <ChevronsUpDown className="ml-auto size-4 text-muted-foreground shrink-0 transition-all duration-300 group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:opacity-0" />
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
-                  className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-xl border-border/50 dark:border-white/10 bg-popover/80 dark:bg-black/80 backdrop-blur-xl shadow-2xl"
+                  className="w-[--radix-dropdown-menu-trigger-width] min-w-64 rounded-2xl border-border/50 dark:border-white/10 bg-popover/95 dark:bg-black/95 backdrop-blur-xl shadow-2xl p-2"
                   side="bottom"
                   align="end"
-                  sideOffset={4}
+                  sideOffset={8}
                 >
-                  <DropdownMenuLabel className="p-0 font-normal">
-                    <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                      <Avatar className="h-8 w-8 rounded-lg">
-                        <AvatarImage src={currentUser.avatar || ''} alt={currentUser.name || ''} />
-                        <AvatarFallback className="rounded-lg">
-                          {currentUser.name ? currentUser.name.charAt(0) : 'U'}
+                  <DropdownMenuLabel className="p-0 font-normal mb-2">
+                    <Link
+                      href="/profile"
+                      className="flex items-center gap-3 px-3 py-2.5 text-left text-sm w-full hover:bg-primary/5 dark:hover:bg-white/5 rounded-xl transition-all duration-200 group"
+                    >
+                      <Avatar className="h-12 w-12 rounded-xl border-2 border-border/50 dark:border-white/10 shadow-sm">
+                        <AvatarImage src={user?.avatarUrl || user?.image || ''} alt={user?.name || ''} className="object-cover" />
+                        <AvatarFallback className="rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 text-primary font-bold">
+                          {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-semibold">{currentUser.name}</span>
-                        <span className="truncate text-xs text-muted-foreground">{currentUser.email}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="truncate font-semibold text-base block">{user?.name || 'User'}</span>
+                        <span className="truncate text-xs text-muted-foreground block">{user?.email || ''}</span>
+                        {(user as any)?.projectsJoined !== undefined && (
+                          <span className="text-[10px] text-muted-foreground mt-1 block">
+                            {(user as any).projectsJoined} projects • {(user as any).contributions || 0} contributions
+                          </span>
+                        )}
                       </div>
-                    </div>
+                    </Link>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-border/50 dark:bg-white/10" />
-                  <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/10 focus:text-primary">
-                    <Link href="/profile"><User className="mr-2 h-4 w-4" />Profile</Link>
+                  <DropdownMenuSeparator className="bg-border/50 dark:bg-white/10 my-2" />
+                  <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/10 focus:text-primary rounded-lg px-3 py-2.5 transition-all">
+                    <Link href="/profile" className="flex items-center gap-3">
+                      <div className="p-1.5 rounded-lg bg-primary/10">
+                        <User className="h-4 w-4 text-primary" />
+                      </div>
+                      <span className="font-medium">View Profile</span>
+                    </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/10 focus:text-primary">
-                    <Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link>
+                  <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/10 focus:text-primary rounded-lg px-3 py-2.5 transition-all">
+                    <Link href="/settings" className="flex items-center gap-3">
+                      <div className="p-1.5 rounded-lg bg-primary/10">
+                        <Settings className="h-4 w-4 text-primary" />
+                      </div>
+                      <span className="font-medium">Settings</span>
+                    </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="bg-border/50 dark:bg-white/10" />
+                  <DropdownMenuSeparator className="bg-border/50 dark:bg-white/10 my-2" />
 
-                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/30">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Log out
+                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/30 rounded-lg px-3 py-2.5 transition-all">
+                    <div className="flex items-center gap-3 w-full">
+                      <div className="p-1.5 rounded-lg bg-red-100 dark:bg-red-950/50">
+                        <LogOut className="h-4 w-4" />
+                      </div>
+                      <span className="font-medium">Log out</span>
+                    </div>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -244,7 +239,9 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
             </Button>
           )}
 
-          <div className="flex-1" />
+          <div className="flex-1 flex items-center justify-center px-4">
+            <GlobalSearch />
+          </div>
 
           <div className="flex items-center gap-3">
             <ModeToggle />
@@ -264,8 +261,10 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
-      <AppLayoutMain>{children}</AppLayoutMain>
-    </SidebarProvider>
+    <UserProvider>
+      <SidebarProvider>
+        <AppLayoutMain>{children}</AppLayoutMain>
+      </SidebarProvider>
+    </UserProvider>
   );
 }

@@ -10,10 +10,22 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Bell, Shield, Palette, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
+import { useUser } from "@/contexts/UserContext";
+import { useTheme } from "next-themes";
 
 export default function SettingsPage() {
+  const { user } = useUser();
+  const { data: session } = useSession();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isOAuthUser, setIsOAuthUser] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [passwords, setPasswords] = useState({
     current: "",
     new: "",
@@ -26,31 +38,35 @@ export default function SettingsPage() {
     marketing: false
   });
 
-  // Fetch initial preferences
+  // Fetch initial preferences and check OAuth status
   useEffect(() => {
-    const fetchUser = async () => {
-      const storedUser = localStorage.getItem("user");
-      if (!storedUser) return;
+    if (user && (user as any).preferences) {
+      setPreferences((user as any).preferences);
+    }
 
-      const parsedUser = JSON.parse(storedUser);
-      const userId = parsedUser.id || parsedUser._id;
-
+    // Check if user signed up with OAuth by checking if they have a password
+    const checkOAuthStatus = async () => {
       try {
-        const res = await fetch("/api/users/profile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId }),
-        });
-        const data = await res.json();
-        if (data.user && data.user.preferences) {
-          setPreferences(data.user.preferences);
+        const res = await fetch('/api/users/check-password');
+        if (res.ok) {
+          const data = await res.json();
+          setIsOAuthUser(!data.hasPassword); // If no password, they're OAuth only
         }
       } catch (error) {
-        console.error("Failed to load preferences", error);
+        console.error('Error checking OAuth status:', error);
+        // Fallback: check provider field
+        if (user && (user as any).provider === 'google') {
+          setIsOAuthUser(true);
+        }
       }
     };
-    fetchUser();
-  }, []);
+
+    if (user) {
+      checkOAuthStatus();
+    }
+  }, [user]);
+
+  if (!mounted) return null;
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPasswords({ ...passwords, [e.target.name]: e.target.value });
@@ -76,16 +92,18 @@ export default function SettingsPage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          currentPassword: passwords.current,
-          newPassword: passwords.new
+          currentPassword: isOAuthUser ? undefined : passwords.current,
+          newPassword: passwords.new,
+          isOAuthUser: isOAuthUser
         }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      toast.success("Password updated successfully");
+      toast.success(isOAuthUser ? "Password set successfully! You can now log in with email and password." : "Password updated successfully");
       setPasswords({ current: "", new: "", confirm: "" });
+      if (isOAuthUser) setIsOAuthUser(false); // User now has a password
     } catch (error: any) {
       toast.error(error.message || "Failed to update password");
     } finally {
@@ -170,20 +188,32 @@ export default function SettingsPage() {
               <CardDescription>Update your password and secure your account.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Current Password</Label>
-                  <Input
-                    type="password"
-                    name="current"
-                    value={passwords.current}
-                    onChange={handlePasswordChange}
-                    placeholder="••••••••"
-                    className="bg-background/50 border-input/50"
-                  />
+              {!isOAuthUser && (
+                <>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Current Password</Label>
+                      <Input
+                        type="password"
+                        name="current"
+                        value={passwords.current}
+                        onChange={handlePasswordChange}
+                        placeholder="••••••••"
+                        className="bg-background/50 border-input/50"
+                      />
+                    </div>
+                  </div>
+                  <Separator className="bg-border/50" />
+                </>
+              )}
+              {isOAuthUser && (
+                <div className="bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 rounded-lg p-4 mb-4">
+                  <p className="text-sm text-foreground flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-primary" />
+                    You signed in with Google. Set a password to enable manual login with your email.
+                  </p>
                 </div>
-              </div>
-              <Separator className="bg-border/50" />
+              )}
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label>New Password</Label>
@@ -209,10 +239,10 @@ export default function SettingsPage() {
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="border-t border-border/40 bg-muted/20 px-6 py-4 flex justify-end">
+            <CardFooter className="border-t border-t-border/40 bg-muted/20 px-6 py-4 flex justify-end">
               <Button onClick={updatePassword} disabled={isLoading}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Update Password
+                {isOAuthUser ? "Set Password" : "Update Password"}
               </Button>
             </CardFooter>
           </Card>
@@ -316,18 +346,40 @@ export default function SettingsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <Label className="text-base">Interface Theme</Label>
-                  <span className="text-sm text-muted-foreground">Managed via the header toggle</span>
+                  <span className="text-sm text-muted-foreground">Select your preferred color scheme</span>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="h-24 rounded-lg border-2 border-primary bg-zinc-950 flex items-center justify-center relative overflow-hidden">
-                    <span className="text-xs text-white z-10 font-bold">Dark (Active)</span>
-                    <div className="absolute inset-0 bg-gradient-to-br from-violet-900/20 to-zinc-900/50" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {/* LIGHT */}
+                  <div
+                    onClick={() => setTheme('light')}
+                    className={`h-24 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'light' ? 'border-primary bg-secondary/50' : 'border-border bg-background hover:bg-secondary/20'}`}
+                  >
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-white border border-gray-200 shadow-sm" />
+                      <span className={`text-xs font-semibold ${theme === 'light' ? 'text-primary' : 'text-foreground'}`}>Light</span>
+                    </div>
                   </div>
-                  <div className="h-24 rounded-lg border border-border bg-white flex items-center justify-center opacity-50 cursor-not-allowed">
-                    <span className="text-xs text-black">Light</span>
+
+                  {/* DARK */}
+                  <div
+                    onClick={() => setTheme('dark')}
+                    className={`h-24 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'dark' ? 'border-primary bg-secondary/50' : 'border-border bg-background hover:bg-secondary/20'}`}
+                  >
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-slate-900 border border-slate-800 shadow-sm" />
+                      <span className={`text-xs font-semibold ${theme === 'dark' ? 'text-primary' : 'text-foreground'}`}>Dark</span>
+                    </div>
                   </div>
-                  <div className="h-24 rounded-lg border border-border bg-gradient-to-br from-white to-zinc-950 flex items-center justify-center opacity-50 cursor-not-allowed">
-                    <span className="text-xs text-zinc-500 font-bold">System</span>
+
+                  {/* SYSTEM */}
+                  <div
+                    onClick={() => setTheme('system')}
+                    className={`h-24 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'system' ? 'border-primary bg-secondary/50' : 'border-border bg-background hover:bg-secondary/20'}`}
+                  >
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-white to-slate-900 border border-border shadow-sm" />
+                      <span className={`text-xs font-semibold ${theme === 'system' ? 'text-primary' : 'text-foreground'}`}>System</span>
+                    </div>
                   </div>
                 </div>
               </div>

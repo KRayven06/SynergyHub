@@ -16,21 +16,23 @@ import { Users, PlusCircle, Loader2, FolderKanban, Sparkles, FolderOpen, Zap } f
 import { useRouter } from "next/navigation";
 import { ProjectCard } from "@/components/project-card";
 // import { motion } from "framer-motion";
+import { useUser } from "@/contexts/UserContext";
 
 export default function MyProjectsPage() {
   const router = useRouter();
+  const { user, isLoading: userLoading } = useUser();
   const [loading, setLoading] = useState(true);
   const [createdProjects, setCreatedProjects] = useState<any[]>([]);
   const [joinedProjects, setJoinedProjects] = useState<any[]>([]);
 
   useEffect(() => {
+    if (userLoading) return;
+
     // 1. Get Logged In User
-    const storedUser = localStorage.getItem("user");
-    if (!storedUser) {
-      router.push("/login");
+    if (!user) {
+      // Let middleware handle redirect or show nothing
       return;
     }
-    const user = JSON.parse(storedUser);
     const currentUserId = user.id || user._id; // Get ID safely
 
     // 2. Fetch All Projects
@@ -68,7 +70,7 @@ export default function MyProjectsPage() {
     };
 
     fetchProjects();
-  }, [router]);
+  }, [router, user, userLoading]);
 
   if (loading) {
     return (

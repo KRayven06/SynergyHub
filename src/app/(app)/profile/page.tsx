@@ -6,58 +6,65 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { 
-    User, Award, Book, Loader2, Edit3, Mail, Globe, Github, Linkedin, 
-    Briefcase, Clock, Calendar // ✅ Added new icons
+import {
+    User, Award, Book, Loader2, Edit3, Mail, Globe, Github, Linkedin,
+    Briefcase, Clock, Calendar, Users as UsersIcon, ArrowRight
 } from 'lucide-react';
-import { demoUser } from '@/lib/data';
+import { useUser } from '@/contexts/UserContext';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 
 export default function ProfilePage() {
     const router = useRouter();
-    const [user, setUser] = useState(demoUser);
-    const [loading, setLoading] = useState(true);
+    const { user, isLoading: userLoading } = useUser();
+    const { data: session, status } = useSession();
+    const [mounted, setMounted] = useState(false);
+    const [connectionsCount, setConnectionsCount] = useState(0);
 
     useEffect(() => {
-        // 1. Check LocalStorage
-        const storedUser = localStorage.getItem("user");
-        if (!storedUser) {
-            router.push("/login");
-            return;
-        }
+        setMounted(true);
+    }, []);
 
-        const parsedUser = JSON.parse(storedUser);
-        const currentUserId = parsedUser.id || parsedUser._id;
-
-        setUser({ ...demoUser, ...parsedUser });
-
-        // 2. Fetch Latest Profile
-        const fetchLatestProfile = async () => {
+    // Fetch connections count
+    useEffect(() => {
+        const fetchConnectionsCount = async () => {
             try {
-                const res = await fetch("/api/users/profile", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ userId: currentUserId }),
-                });
-                const data = await res.json();
-
-                if (data.user) {
-                    setUser(prev => ({ ...prev, ...data.user }));
-                    localStorage.setItem("user", JSON.stringify(data.user));
+                const res = await fetch("/api/connections");
+                if (res.ok) {
+                    const data = await res.json();
+                    const accepted = data.requests.filter((r: any) => r.status === "accepted");
+                    setConnectionsCount(accepted.length);
                 }
             } catch (error) {
-                console.error("Failed to sync profile", error);
-            } finally {
-                setLoading(false);
+                console.error("Failed to fetch connections count", error);
             }
         };
 
-        if (currentUserId) {
-            fetchLatestProfile();
+        if (mounted && user) {
+            fetchConnectionsCount();
         }
-    }, [router]);
+    }, [mounted, user]);
 
-    if (loading) return <div className="flex h-screen items-center justify-center bg-background"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    // Only redirect if we're sure there's no session (not just loading)
+    useEffect(() => {
+        if (mounted && status !== 'loading' && !session && !user) {
+            router.push("/login");
+        }
+    }, [mounted, status, session, user, router]);
+
+    // Show loading while checking authentication
+    if (!mounted || status === 'loading' || userLoading) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-background">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
+    }
+
+    // If no user after loading, show nothing (redirect will happen)
+    if (!user) {
+        return null;
+    }
 
     const hasSocials = user.socialLinks && Object.values(user.socialLinks).some(link => link);
 
@@ -80,6 +87,12 @@ export default function ProfilePage() {
                             <div>
                                 <h1 className="text-3xl font-bold font-headline">{user.name}</h1>
                                 <p className="text-muted-foreground font-medium text-lg">{user.jobTitle || "Member"}</p>
+                                <Link href="/network" className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium mt-1 inline-flex items-center gap-1 transition-colors">
+                                    <UsersIcon className="w-4 h-4" />
+                                    {connectionsCount > 0 ? (
+                                        connectionsCount >= 500 ? '500+ connections' : `${connectionsCount} ${connectionsCount === 1 ? 'connection' : 'connections'}`
+                                    ) : '0 connections'}
+                                </Link>
                             </div>
                             <Button variant="outline" className="shadow-sm gap-2" asChild>
                                 <Link href="/profile/edit">
@@ -91,10 +104,10 @@ export default function ProfilePage() {
                         {/* ✅ UPDATED: User Details Row */}
                         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground pt-2">
                             <span className="flex items-center gap-1.5">
-                                <Mail className="w-3.5 h-3.5" /> 
+                                <Mail className="w-3.5 h-3.5" />
                                 {user.email}
                             </span>
-                            
+
                             {/* Experience Level Badge */}
                             <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-foreground text-xs font-medium border border-border flex items-center gap-1.5">
                                 <Briefcase className="w-3 h-3 text-primary" />
@@ -142,7 +155,7 @@ export default function ProfilePage() {
                                         return (
                                             <Badge key={index} variant="secondary" className="pl-3 pr-2 py-1.5 text-sm border-border/50 bg-background/50 gap-2 items-center hover:bg-background/80 transition-colors">
                                                 <span>{skillName}</span>
-                                                
+
                                                 {/* ✅ Show Level (Beginner/Intermediate/Advanced) */}
                                                 {skillLevel && (
                                                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase font-bold tracking-wider">
@@ -171,22 +184,74 @@ export default function ProfilePage() {
 
                 {/* Sidebar: Stats/Info (Placeholder for now) */}
                 <div className="space-y-6">
-                    <Card className="bg-gradient-to-br from-primary/5 to-transparent border-primary/20">
+                    <Card className="bg-zinc-50/50 dark:bg-zinc-950/50 backdrop-blur-xl border-border/40">
                         <CardHeader>
-                            <CardTitle className="text-lg">Community Stats</CardTitle>
+                            <CardTitle className="text-lg flex items-center gap-2">
+                                <Award className="w-5 h-5 text-primary" />
+                                Community Stats
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Projects Joined</span>
-                                <span className="font-bold text-foreground">0</span>
+                            <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                                <span className="text-sm font-medium text-muted-foreground">Projects Joined</span>
+                                <span className="font-bold text-xl text-foreground">{(user as any).projectsJoined || 0}</span>
                             </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Contributions</span>
-                                <span className="font-bold text-foreground">0</span>
+                            <div className="flex justify-between items-center p-3 rounded-lg bg-background/50 dark:bg-background/30 border border-border/50 dark:border-white/10 hover:bg-background/80 dark:hover:bg-background/50 transition-colors">
+                                <span className="text-sm font-medium text-muted-foreground">Contributions</span>
+                                <span className="font-bold text-xl text-foreground">{(user as any).contributions || 0}</span>
                             </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Reputation</span>
-                                <span className="font-bold text-foreground text-primary">Newcomer</span>
+                            <div className="flex justify-between items-center p-3 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary/30">
+                                <span className="text-sm font-medium text-foreground">Reputation</span>
+                                <span className="font-bold text-lg text-primary flex items-center gap-1.5">
+                                    {(user as any).reputation || 'Newcomer'}
+                                    {((user as any).reputation === 'Expert' || (user as any).reputation === 'Veteran') && (
+                                        <Award className="w-4 h-4 text-yellow-500" />
+                                    )}
+                                </span>
+                            </div>
+
+                            {/* Member Since */}
+                            <div className="pt-2 border-t border-border/50">
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1.5">
+                                        <Calendar className="w-3.5 h-3.5" />
+                                        Member Since
+                                    </span>
+                                    <span className="font-medium">
+                                        {(user as any).createdAt
+                                            ? new Date((user as any).createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+                                            : new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Network Section */}
+                    <Card className="bg-zinc-50/50 dark:bg-zinc-950/50 backdrop-blur-xl border-border/40 hover:border-primary/30 transition-all">
+                        <CardHeader>
+                            <CardTitle className="text-lg flex items-center gap-2">
+                                <UsersIcon className="w-5 h-5 text-blue-600" />
+                                Network
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="text-center py-4">
+                                <div className="text-4xl font-bold text-blue-600 mb-2">
+                                    {connectionsCount > 0 ? (
+                                        connectionsCount >= 500 ? '500+' : connectionsCount
+                                    ) : '0'}
+                                </div>
+                                <p className="text-sm text-muted-foreground mb-4">
+                                    {connectionsCount === 1 ? 'Connection' : 'Connections'}
+                                </p>
+                                <Button variant="outline" className="w-full gap-2 group" asChild>
+                                    <Link href="/network">
+                                        View all connections
+                                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                                    </Link>
+                                </Button>
                             </div>
                         </CardContent>
                     </Card>

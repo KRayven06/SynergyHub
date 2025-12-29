@@ -6,14 +6,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { 
-  X, PlusCircle, Book, Award, Loader2, 
-  Github, Linkedin, Globe, Image as ImageIcon, ChevronDown 
+import {
+  X, PlusCircle, Book, Award, Loader2,
+  Github, Linkedin, Globe, Image as ImageIcon, ChevronDown
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useUser } from '@/contexts/UserContext';
 
 type Skill = {
   id?: string;
@@ -27,6 +28,7 @@ type Skill = {
 export default function EditProfilePage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { user, updateUser, isLoading: userLoading } = useUser();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -59,7 +61,7 @@ export default function EditProfilePage() {
   };
 
   const isValidPlatformUrl = (value: string, platform?: 'github' | 'linkedin') => {
-    if (!value) return true; 
+    if (!value) return true;
     try {
       const url = new URL(normalizeUrl(value));
       if (!url.hostname.includes('.')) return false;
@@ -72,71 +74,52 @@ export default function EditProfilePage() {
       }
       return true;
     } catch {
-      return false; 
+      return false;
     }
   };
 
   /* ================= LOAD PROFILE ================= */
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (!storedUser) {
+    if (!user && !userLoading) {
       router.push('/login');
       return;
     }
 
-    const parsedUser = JSON.parse(storedUser);
-    const currentUserId = parsedUser.id || parsedUser._id;
-    setUserId(currentUserId);
+    if (user) {
+      const currentUserId = user.id || user._id;
+      setUserId(currentUserId || '');
 
-    const fetchProfile = async () => {
-      try {
-        const res = await fetch('/api/users/profile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: currentUserId }),
-        });
+      setFormData({
+        name: user.name || '',
+        email: user.email || '',
+        jobTitle: user.jobTitle || '',
+        experienceLevel: user.experienceLevel || 'Beginner',
+        availability: user.availability || 'Part-time',
+        bio: user.bio || '',
+        avatarUrl: user.avatarUrl || user.image || '',
+        socialLinks: {
+          github: user.socialLinks?.github || '',
+          linkedin: user.socialLinks?.linkedin || '',
+          portfolio: user.socialLinks?.portfolio || '',
+        },
+      });
 
-        const data = await res.json();
-
-        if (data.user) {
-          const u = data.user;
-
-          setFormData({
-            name: u.name || '',
-            email: u.email || parsedUser.email || '',
-            jobTitle: u.jobTitle || '',
-            experienceLevel: u.experienceLevel || 'Beginner',
-            availability: u.availability || 'Part-time',
-            bio: u.bio || '',
-            avatarUrl: u.avatarUrl || u.image || '',
-            socialLinks: {
-              github: u.socialLinks?.github || '',
-              linkedin: u.socialLinks?.linkedin || '',
-              portfolio: u.socialLinks?.portfolio || '',
-            },
-          });
-
-          if (Array.isArray(u.skills)) {
-            setSkills(
-              u.skills.map((s: any, i: number) => ({
-                ...s,
-                id: s._id || `skill-${i}`,
-                mode: s.mode || 'Learner',
-                verification: s.verification || { type: 'Self-Declared' },
-              }))
-            );
-          }
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
+      if (Array.isArray(user.skills)) {
+        setSkills(
+          user.skills.map((s: any, i: number) => ({
+            name: typeof s === 'string' ? s : s.name,
+            id: typeof s === 'string' ? `skill-${i}` : (s._id || s.id || `skill-${i}`),
+            level: typeof s === 'string' ? 'Beginner' : (s.level || 'Beginner'),
+            mode: typeof s === 'string' ? 'Learner' : (s.mode || 'Learner'),
+            verification: typeof s === 'string' ? { type: 'Self-Declared' } : (s.verification || { type: 'Self-Declared' }),
+          }))
+        );
       }
-    };
 
-    fetchProfile();
-  }, [router]);
+      setLoading(false);
+    }
+  }, [user, userLoading, router]);
 
   /* ================= SKILLS ACTIONS ================= */
 
@@ -212,7 +195,7 @@ export default function EditProfilePage() {
       const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
       const updatedUser = { ...currentUser, ...data.user };
       localStorage.setItem('user', JSON.stringify(updatedUser));
-      
+
       // ✅ TRIGGER EVENT: Notify Sidebar/Header to update immediately
       window.dispatchEvent(new Event("user-updated"));
 
@@ -248,101 +231,101 @@ export default function EditProfilePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
-        
+
         {/* === PERSONAL INFORMATION === */}
         <Card>
           <CardHeader><CardTitle>Personal Information</CardTitle></CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-4">
-                <Label className="flex items-center gap-2"><ImageIcon className="h-4 w-4 text-muted-foreground" /> Profile Image</Label>
-                <div className="flex gap-6 items-center">
-                    <div className="h-20 w-20 rounded-full overflow-hidden bg-muted border-2 border-border shrink-0 shadow-sm">
-                        {formData.avatarUrl ? (
-                            <img src={formData.avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-                        ) : (
-                            <div className="h-full w-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                                <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
-                            </div>
-                        )}
+              <Label className="flex items-center gap-2"><ImageIcon className="h-4 w-4 text-muted-foreground" /> Profile Image</Label>
+              <div className="flex gap-6 items-center">
+                <div className="h-20 w-20 rounded-full overflow-hidden bg-muted border-2 border-border shrink-0 shadow-sm">
+                  {formData.avatarUrl ? (
+                    <img src={formData.avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-800">
+                      <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
                     </div>
-                    <div className="space-y-2 flex-grow">
-                        <div className="flex gap-2 items-center">
-                            <Button type="button" variant="secondary" size="sm" onClick={() => document.getElementById('file-upload')?.click()}>Upload Photo</Button>
-                            <input
-                                id="file-upload" type="file" accept="image/*" className="hidden"
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                        if (file.size > 5 * 1024 * 1024) { 
-                                            toast({ title: "File too large", description: "Limit is 5MB.", variant: "destructive" });
-                                            return;
-                                        }
-                                        const reader = new FileReader();
-                                        reader.onloadend = () => setFormData(prev => ({ ...prev, avatarUrl: reader.result as string }));
-                                        reader.readAsDataURL(file);
-                                    }
-                                }}
-                            />
-                            {formData.avatarUrl && (
-                                <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setFormData(prev => ({ ...prev, avatarUrl: "" }))}>Remove</Button>
-                            )}
-                        </div>
-                    </div>
+                  )}
                 </div>
+                <div className="space-y-2 flex-grow">
+                  <div className="flex gap-2 items-center">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => document.getElementById('file-upload')?.click()}>Upload Photo</Button>
+                    <input
+                      id="file-upload" type="file" accept="image/*" className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast({ title: "File too large", description: "Limit is 5MB.", variant: "destructive" });
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onloadend = () => setFormData(prev => ({ ...prev, avatarUrl: reader.result as string }));
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    {formData.avatarUrl && (
+                      <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setFormData(prev => ({ ...prev, avatarUrl: "" }))}>Remove</Button>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                    <Label>Full Name</Label>
-                    <Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
-                </div>
-                <div className="space-y-2">
-                    <Label>Job Title</Label>
-                    <Input value={formData.jobTitle} onChange={(e) => setFormData({ ...formData, jobTitle: e.target.value })} placeholder="e.g. Senior Frontend Developer" />
-                </div>
+              <div className="space-y-2">
+                <Label>Full Name</Label>
+                <Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Job Title</Label>
+                <Input value={formData.jobTitle} onChange={(e) => setFormData({ ...formData, jobTitle: e.target.value })} placeholder="e.g. Senior Frontend Developer" />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                    <Label>Email</Label>
-                    <Input value={formData.email} disabled className="bg-muted" />
-                </div>
-                <div className="space-y-2">
-                    <Label>Availability</Label>
-                    <div className="relative">
-                        <select
-                            className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm appearance-none"
-                            value={formData.availability}
-                            onChange={(e) => setFormData({ ...formData, availability: e.target.value })}
-                        >
-                            <option value="Part-time">Part-time</option>
-                            <option value="Full-time">Full-time</option>
-                            <option value="Flexible">Flexible</option>
-                        </select>
-                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-50 pointer-events-none" />
-                    </div>
-                </div>
-            </div>
-
-            <div className="space-y-2">
-                <Label>Experience Level</Label>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input value={formData.email} disabled className="bg-muted" />
+              </div>
+              <div className="space-y-2">
+                <Label>Availability</Label>
                 <div className="relative">
-                    <select
-                        className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm appearance-none"
-                        value={formData.experienceLevel}
-                        onChange={(e) => setFormData({ ...formData, experienceLevel: e.target.value })}
-                    >
-                        <option value="Beginner">Beginner</option>
-                        <option value="Intermediate">Intermediate</option>
-                        <option value="Advanced">Advanced</option>
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-50 pointer-events-none" />
+                  <select
+                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm appearance-none"
+                    value={formData.availability}
+                    onChange={(e) => setFormData({ ...formData, availability: e.target.value })}
+                  >
+                    <option value="Part-time">Part-time</option>
+                    <option value="Full-time">Full-time</option>
+                    <option value="Flexible">Flexible</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-50 pointer-events-none" />
                 </div>
+              </div>
             </div>
 
             <div className="space-y-2">
-                <Label>Your Bio</Label>
-                <Textarea value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} />
+              <Label>Experience Level</Label>
+              <div className="relative">
+                <select
+                  className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm appearance-none"
+                  value={formData.experienceLevel}
+                  onChange={(e) => setFormData({ ...formData, experienceLevel: e.target.value })}
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-50 pointer-events-none" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Your Bio</Label>
+              <Textarea value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} />
             </div>
           </CardContent>
         </Card>
@@ -388,59 +371,59 @@ export default function EditProfilePage() {
 
         {/* === SKILLS === */}
         <Card>
-            <CardHeader>
-                <CardTitle>Manage Skills</CardTitle>
-                <CardDescription>Add or remove skills to improve AI matching.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="flex gap-2">
-                    <Input 
-                        placeholder="Add a new skill (e.g. React)..." 
-                        value={currentSkill} 
-                        onChange={(e) => setCurrentSkill(e.target.value)} 
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                e.preventDefault();
-                                addSkill();
-                            }
-                        }}
-                    />
-                    <Button type="button" onClick={addSkill}><PlusCircle className="mr-2 h-4 w-4" />Add</Button>
-                </div>
+          <CardHeader>
+            <CardTitle>Manage Skills</CardTitle>
+            <CardDescription>Add or remove skills to improve AI matching.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex gap-2">
+              <Input
+                placeholder="Add a new skill (e.g. React)..."
+                value={currentSkill}
+                onChange={(e) => setCurrentSkill(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSkill();
+                  }
+                }}
+              />
+              <Button type="button" onClick={addSkill}><PlusCircle className="mr-2 h-4 w-4" />Add</Button>
+            </div>
 
-                <div className="space-y-4">
-                    {skills.map((skill, index) => (
-                        <div key={skill.id || index} className="p-4 border rounded-lg space-y-4 bg-card">
-                            <div className="flex justify-between items-start">
-                                <h4 className="font-semibold text-lg">{skill.name}</h4>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => removeSkill(skill.id!)}><X className="h-4 w-4" /></Button>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                                <div>
-                                    <Label className="text-sm">Proficiency</Label>
-                                    <div className="relative mt-1">
-                                        <select
-                                            className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm appearance-none"
-                                            value={skill.level}
-                                            onChange={(e) => handleUpdateSkill(skill.id!, 'level', e.target.value)}
-                                        >
-                                            <option value="Beginner">Beginner</option>
-                                            <option value="Intermediate">Intermediate</option>
-                                            <option value="Advanced">Advanced</option>
-                                        </select>
-                                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-50 pointer-events-none" />
-                                    </div>
-                                </div>
-                                <div className="flex items-center justify-between mt-5 p-3 rounded-md bg-muted">
-                                    <Label className="flex items-center gap-2"><Book className="h-4 w-4" /> Learner</Label>
-                                    <Switch checked={skill.mode === 'Expert'} onCheckedChange={(checked) => handleUpdateSkill(skill.id!, 'mode', checked ? 'Expert' : 'Learner')} />
-                                    <Label className="flex items-center gap-2">Expert <Award className="h-4 w-4" /></Label>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
+            <div className="space-y-4">
+              {skills.map((skill, index) => (
+                <div key={skill.id || index} className="p-4 border rounded-lg space-y-4 bg-card">
+                  <div className="flex justify-between items-start">
+                    <h4 className="font-semibold text-lg">{skill.name}</h4>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removeSkill(skill.id!)}><X className="h-4 w-4" /></Button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div>
+                      <Label className="text-sm">Proficiency</Label>
+                      <div className="relative mt-1">
+                        <select
+                          className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm appearance-none"
+                          value={skill.level}
+                          onChange={(e) => handleUpdateSkill(skill.id!, 'level', e.target.value)}
+                        >
+                          <option value="Beginner">Beginner</option>
+                          <option value="Intermediate">Intermediate</option>
+                          <option value="Advanced">Advanced</option>
+                        </select>
+                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-50 pointer-events-none" />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between mt-5 p-3 rounded-md bg-muted">
+                      <Label className="flex items-center gap-2"><Book className="h-4 w-4" /> Learner</Label>
+                      <Switch checked={skill.mode === 'Expert'} onCheckedChange={(checked) => handleUpdateSkill(skill.id!, 'mode', checked ? 'Expert' : 'Learner')} />
+                      <Label className="flex items-center gap-2">Expert <Award className="h-4 w-4" /></Label>
+                    </div>
+                  </div>
                 </div>
-            </CardContent>
+              ))}
+            </div>
+          </CardContent>
         </Card>
 
         {/* === SAVE BUTTON === */}

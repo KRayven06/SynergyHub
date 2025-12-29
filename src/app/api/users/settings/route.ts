@@ -15,7 +15,7 @@ export async function PUT(req: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const { currentPassword, newPassword } = await req.json();
+        const { currentPassword, newPassword, isOAuthUser } = await req.json();
 
         // @ts-ignore
         const userId = session.user.id || session.user._id;
@@ -26,7 +26,7 @@ export async function PUT(req: Request) {
         }
 
         // Check if user has a password (might be OAuth only)
-        if (user.password) {
+        if (user.password && !isOAuthUser) {
             if (!currentPassword) {
                 return NextResponse.json({ error: "Current password is required" }, { status: 400 });
             }
@@ -41,6 +41,12 @@ export async function PUT(req: Request) {
         const hashedPassword = await bcrypt.hash(newPassword, salt);
 
         user.password = hashedPassword;
+
+        // If OAuth user is setting password for first time, update provider to 'credentials'
+        if (isOAuthUser && user.provider === 'google') {
+            user.provider = 'both'; // Can now use both Google and email/password
+        }
+
         await user.save();
 
         return NextResponse.json({ message: "Password updated successfully" });

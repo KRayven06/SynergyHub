@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sparkles, Loader2, BrainCircuit, Send, Clock, CheckCircle, XCircle, Inbox, Check, X, Search, Users, Layout, Zap } from 'lucide-react';
+import { Sparkles, Loader2, BrainCircuit, Send, Clock, CheckCircle, XCircle, Inbox, Check, X, Users, Layout, Zap, Grid3x3, List, RefreshCcw } from 'lucide-react';
 import { demoUser } from '@/lib/data';
 import Link from 'next/link';
 import { toast } from "sonner";
@@ -103,16 +103,18 @@ export default function DashboardPage() {
 
     const [user, setUser] = useState(demoUser);
     const [projects, setProjects] = useState<any[]>([]);
-    const [filteredProjects, setFilteredProjects] = useState<any[]>([]);
-    const [searchQuery, setSearchQuery] = useState("");
 
     const [myRequests, setMyRequests] = useState<any[]>([]);
     const [incomingRequests, setIncomingRequests] = useState<any[]>([]);
+    const [myProjects, setMyProjects] = useState<any[]>([]);
 
     // ✅ SPLIT LOADING STATES
     const [isUserLoading, setIsUserLoading] = useState(true);
     const [isProjectsLoading, setIsProjectsLoading] = useState(true);
     const [isRequestsLoading, setIsRequestsLoading] = useState(true);
+
+    // View mode state for grid/list toggle
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
     const getShortDescription = (fullDesc: string) => {
         if (!fullDesc) return "No description provided.";
@@ -120,21 +122,7 @@ export default function DashboardPage() {
         return mainText.trim();
     };
 
-    const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const query = e.target.value.toLowerCase();
-        setSearchQuery(query);
 
-        if (query === "") {
-            setFilteredProjects(projects);
-        } else {
-            const filtered = projects.filter(project =>
-                project.title.toLowerCase().includes(query) ||
-                project.description.toLowerCase().includes(query) ||
-                project.techStack?.some((tech: string) => tech.toLowerCase().includes(query))
-            );
-            setFilteredProjects(filtered);
-        }
-    };
 
     // ✅ OPTIMIZED DATA FETCHING
     useEffect(() => {
@@ -185,7 +173,6 @@ export default function DashboardPage() {
                 .then(data => {
                     if (data.projects) {
                         setProjects(data.projects);
-                        setFilteredProjects(data.projects);
                     }
                 })
                 .catch(err => console.error(err))
@@ -209,9 +196,46 @@ export default function DashboardPage() {
                 if (data.requests) setIncomingRequests(data.requests);
             });
 
+            // Fetch My Projects (For stats)
+            fetch(`/api/projects?userId=${currentUserId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.projects) setMyProjects(data.projects);
+                });
+
             Promise.all([requestsPromise, incomingPromise]).finally(() => setIsRequestsLoading(false));
         }
     }, [status, session]);
+
+    const refreshRequests = async (manual: boolean = false) => {
+        const currentUserId = user.id || (user as any)._id;
+        if (!currentUserId) return;
+
+        setIsRequestsLoading(true);
+        try {
+            // Fetch Requests (Fast)
+            const requestsPromise = fetch("/api/requests/user", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: currentUserId }),
+            }).then(res => res.json()).then(data => {
+                if (data.requests) setMyRequests(data.requests);
+            });
+
+            // Fetch Incoming (Fast)
+            const incomingPromise = fetch("/api/requests/owner", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: currentUserId }),
+            }).then(res => res.json()).then(data => {
+                if (data.requests) setIncomingRequests(data.requests);
+            });
+
+            await Promise.all([requestsPromise, incomingPromise]);
+            if (manual === true) toast.success("Requests updated");
+        } catch (e) { console.error(e) }
+        finally { setIsRequestsLoading(false); }
+    };
 
     const handleRequestAction = async (requestId: string, status: 'accepted' | 'rejected') => {
         try {
@@ -286,7 +310,7 @@ export default function DashboardPage() {
                 />
                 <MetricCard
                     title="Active Projects"
-                    value="0"
+                    value={myProjects.length}
                     subtext="Projects managed by you"
                     icon={Layout}
                     color="#22c55e"
@@ -296,27 +320,43 @@ export default function DashboardPage() {
             </div>
 
             <Tabs defaultValue="projects" className="space-y-8">
-                {/* TAB LIST + SEARCH */}
+                {/* TAB LIST */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 border-b border-border/40 pb-6">
                     <TabsList className="bg-secondary/40 dark:bg-white/5 p-1 h-auto rounded-full border border-border/40 dark:border-white/5 backdrop-blur-md">
                         <TabsTrigger value="projects" className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"><BrainCircuit className="h-4 w-4 mr-2" /> Recommended</TabsTrigger>
-                        <TabsTrigger value="requests" className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"><Send className="h-4 w-4 mr-2" /> Applications ({myRequests.length})</TabsTrigger>
-                        <TabsTrigger value="inbox" className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all relative">
+                        <TabsTrigger value="requests" onClick={() => refreshRequests(false)} className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"><Send className="h-4 w-4 mr-2" /> Applications {myRequests.filter(r => r.status === 'pending').length > 0 && `(${myRequests.filter(r => r.status === 'pending').length})`}</TabsTrigger>
+                        <TabsTrigger value="inbox" onClick={() => refreshRequests(false)} className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all relative">
                             Inbox
                             {incomingRequests.length > 0 && <span className="ml-2 bg-red-500 text-white rounded-full text-[10px] h-5 w-5 flex items-center justify-center">{incomingRequests.length}</span>}
                         </TabsTrigger>
                     </TabsList>
 
-                    <div className="relative w-full sm:w-80 group">
-                        <div className="absolute inset-0 bg-primary/20 blur-xl opacity-0 group-focus-within:opacity-100 transition-opacity rounded-full pointer-events-none" />
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
-                        <Input
-                            type="search"
-                            placeholder="Search projects..."
-                            className="pl-11 h-11 bg-card/80 dark:bg-black/20 border-border/50 dark:border-white/10 focus:border-primary/50 transition-all rounded-full relative z-0 placeholder:text-muted-foreground/50"
-                            value={searchQuery}
-                            onChange={handleSearch}
-                        />
+                    {/* View Toggle Buttons */}
+                    <div className="flex items-center gap-2 bg-secondary/40 dark:bg-white/5 p-1 rounded-full border border-border/40 dark:border-white/5">
+                        <Button
+                            variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                            size="sm"
+                            onClick={() => setViewMode('grid')}
+                            className={`rounded-full px-4 py-2 transition-all ${viewMode === 'grid'
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'hover:bg-secondary/60 dark:hover:bg-white/10'
+                                }`}
+                        >
+                            <Grid3x3 className="h-4 w-4 mr-2" />
+                            Grid
+                        </Button>
+                        <Button
+                            variant={viewMode === 'list' ? 'default' : 'ghost'}
+                            size="sm"
+                            onClick={() => setViewMode('list')}
+                            className={`rounded-full px-4 py-2 transition-all ${viewMode === 'list'
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'hover:bg-secondary/60 dark:hover:bg-white/10'
+                                }`}
+                        >
+                            <List className="h-4 w-4 mr-2" />
+                            List
+                        </Button>
                     </div>
                 </div>
 
@@ -328,59 +368,90 @@ export default function DashboardPage() {
                             <ProjectCardSkeleton />
                             <ProjectCardSkeleton />
                         </div>
-                    ) : filteredProjects.length > 0 ? (
-                        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                            {filteredProjects.map((project, index) => (
+                    ) : projects.length > 0 ? (
+                        <div className={viewMode === 'grid' ? 'grid gap-6 md:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-4'}>
+                            {projects.map((project, index) => (
                                 <div key={project._id || index}>
-                                    <Card className="flex flex-col h-full border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 hover:bg-card/100 dark:hover:bg-white/10 backdrop-blur-md transition-all duration-300 group hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/10 overflow-hidden relative shadow-sm dark:shadow-none">
-                                        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                                    {viewMode === 'grid' ? (
+                                        <Card className="flex flex-col h-full border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 hover:bg-card/100 dark:hover:bg-white/10 backdrop-blur-md transition-all duration-300 group hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/10 overflow-hidden relative shadow-sm dark:shadow-none">
+                                            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
-                                        <CardHeader className="pb-3 relative z-10">
-                                            <div className="flex justify-between items-start gap-4">
-                                                <CardTitle className="font-headline text-xl line-clamp-1 group-hover:text-primary transition-colors">{project.title}</CardTitle>
-                                                <Badge variant="outline" className="shrink-0 border-border/40 dark:border-white/10 bg-secondary/50 dark:bg-black/20 backdrop-blur-md">{project.techStack?.[0] || "Tech"}</Badge>
+                                            <CardHeader className="pb-3 relative z-10">
+                                                <div className="flex justify-between items-start gap-4">
+                                                    <CardTitle className="font-headline text-xl line-clamp-1 group-hover:text-primary transition-colors">{project.title}</CardTitle>
+                                                    <Badge variant="outline" className="shrink-0 border-border/40 dark:border-white/10 bg-secondary/50 dark:bg-black/20 backdrop-blur-md">{project.techStack?.[0] || "Tech"}</Badge>
+                                                </div>
+                                                <div className="text-xs text-muted-foreground mt-1">by <span className="font-medium text-foreground">{project.owner?.name || "Unknown"}</span></div>
+                                            </CardHeader>
+
+                                            <CardContent className="flex-grow pb-4 relative z-10">
+                                                <p className="text-sm text-muted-foreground line-clamp-3 mb-6 min-h-[60px] leading-relaxed">
+                                                    {getShortDescription(project.description)}
+                                                </p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {project.techStack?.slice(0, 3).map((t: any, i: number) => (
+                                                        <Badge key={i} variant="secondary" className="text-xs font-normal bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 text-muted-foreground group-hover:text-foreground transition-colors">
+                                                            {t}
+                                                        </Badge>
+                                                    ))}
+                                                    {(project.techStack?.length || 0) > 3 && <Badge variant="secondary" className="text-xs font-normal bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5">+{project.techStack.length - 3}</Badge>}
+                                                </div>
+                                            </CardContent>
+
+                                            <CardFooter className="pt-0 relative z-10">
+                                                <Button className="w-full bg-secondary/80 dark:bg-white/5 hover:bg-primary hover:text-white border border-border/50 dark:border-white/10 transition-all font-medium" asChild>
+                                                    <Link href={`/projects/${project._id}/collaborate`}>View Project</Link>
+                                                </Button>
+                                            </CardFooter>
+                                        </Card>
+                                    ) : (
+                                        <Card className="border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 hover:bg-card/100 dark:hover:bg-white/10 backdrop-blur-md transition-all duration-200 group hover:shadow-lg hover:shadow-primary/5 overflow-hidden relative shadow-sm dark:shadow-none">
+                                            <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                                            <div className="flex flex-col md:flex-row gap-6 p-6 relative z-10">
+                                                <div className="flex-1 space-y-4">
+                                                    <div>
+                                                        <div className="flex items-start justify-between gap-4 mb-2">
+                                                            <CardTitle className="font-headline text-2xl group-hover:text-primary transition-colors">{project.title}</CardTitle>
+                                                            <Badge variant="outline" className="shrink-0 border-border/40 dark:border-white/10 bg-secondary/50 dark:bg-black/20">{project.techStack?.[0] || "Tech"}</Badge>
+                                                        </div>
+                                                        <div className="text-sm text-muted-foreground">by <span className="font-medium text-foreground">{project.owner?.name || "Unknown"}</span></div>
+                                                    </div>
+                                                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                                                        {getShortDescription(project.description)}
+                                                    </p>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {project.techStack?.slice(0, 5).map((t: any, i: number) => (
+                                                            <Badge key={i} variant="secondary" className="text-xs bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5">
+                                                                {t}
+                                                            </Badge>
+                                                        ))}
+                                                        {(project.techStack?.length || 0) > 5 && <Badge variant="secondary" className="text-xs bg-slate-100 dark:bg-white/5">+{project.techStack.length - 5}</Badge>}
+                                                    </div>
+                                                </div>
+                                                <div className="flex md:flex-col gap-3 md:justify-center md:min-w-[140px]">
+                                                    <Button className="flex-1 md:flex-none bg-secondary/80 dark:bg-white/5 hover:bg-primary hover:text-white border border-border/50 dark:border-white/10 transition-all font-medium" asChild>
+                                                        <Link href={`/projects/${project._id}/collaborate`}>View Project</Link>
+                                                    </Button>
+                                                </div>
                                             </div>
-                                            <div className="text-xs text-muted-foreground mt-1">by <span className="font-medium text-foreground">{project.owner?.name || "Unknown"}</span></div>
-                                        </CardHeader>
-
-                                        <CardContent className="flex-grow pb-4 relative z-10">
-                                            <p className="text-sm text-muted-foreground line-clamp-3 mb-6 min-h-[60px] leading-relaxed">
-                                                {getShortDescription(project.description)}
-                                            </p>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {project.techStack?.slice(0, 3).map((t: any, i: number) => (
-                                                    <Badge key={i} variant="secondary" className="text-xs font-normal bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 text-muted-foreground group-hover:text-foreground transition-colors">
-                                                        {t}
-                                                    </Badge>
-                                                ))}
-                                                {(project.techStack?.length || 0) > 3 && <Badge variant="secondary" className="text-xs font-normal bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5">+{project.techStack.length - 3}</Badge>}
-                                            </div>
-                                        </CardContent>
-
-                                        <CardFooter className="pt-0 relative z-10">
-                                            <Button className="w-full bg-secondary/80 dark:bg-white/5 hover:bg-primary hover:text-white border border-border/50 dark:border-white/10 transition-all font-medium" asChild>
-                                                <Link href={`/projects/${project._id}/collaborate`}>View Project</Link>
-                                            </Button>
-                                        </CardFooter>
-                                    </Card>
+                                        </Card>
+                                    )}
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        searchQuery ? (
-                            <div className="text-center py-20 text-muted-foreground">
-                                <p className="text-lg">No projects match <span className="font-medium text-foreground">"{searchQuery}"</span></p>
-                                <Button variant="link" onClick={() => { setSearchQuery(""); setFilteredProjects(projects) }} className="mt-2 text-primary">Clear Search</Button>
-                            </div>
-                        ) : <NoMatchSuggestions />
+                        <NoMatchSuggestions />
                     )}
                 </TabsContent>
 
                 {/* === SENT REQUESTS TAB === */}
                 <TabsContent value="requests" className="mt-4">
                     <Card className="border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 backdrop-blur-xl shadow-sm dark:shadow-none">
-                        <CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="font-headline flex items-center gap-2"><Send className="h-5 w-5 text-yellow-500" /> Sent Applications</CardTitle>
+                            <Button size="icon" variant="ghost" onClick={() => refreshRequests(true)} disabled={isRequestsLoading}>
+                                <RefreshCcw className={`h-4 w-4 ${isRequestsLoading ? 'animate-spin' : ''}`} />
+                            </Button>
                         </CardHeader>
                         <CardContent>
                             {isRequestsLoading ? (
@@ -417,10 +488,13 @@ export default function DashboardPage() {
                 {/* === INCOMING REQUESTS TAB === */}
                 <TabsContent value="inbox" className="mt-4">
                     <Card className="border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 backdrop-blur-xl shadow-sm dark:shadow-none">
-                        <CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="font-headline flex items-center gap-2">
                                 <Inbox className="h-5 w-5 text-blue-500" /> Incoming Requests
                             </CardTitle>
+                            <Button size="icon" variant="ghost" onClick={() => refreshRequests(true)} disabled={isRequestsLoading}>
+                                <RefreshCcw className={`h-4 w-4 ${isRequestsLoading ? 'animate-spin' : ''}`} />
+                            </Button>
                         </CardHeader>
                         <CardContent>
                             {isRequestsLoading ? (

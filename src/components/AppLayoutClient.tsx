@@ -27,7 +27,6 @@ import {
   Settings,
   LogOut,
   ArrowLeft,
-  Search,
   User,
   Users,
   ChevronsUpDown,
@@ -45,6 +44,7 @@ import {
 import NotificationBell from '@/components/ui/NotificationBell';
 import SynergyHelp from '@/components/SynergyHelp';
 import { demoUser } from '@/lib/data';
+import { GlobalSearch } from '@/components/GlobalSearch';
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -101,12 +101,11 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/search', label: 'Search Profiles', icon: Search },
     { href: '/projects', label: 'My Projects', icon: FolderKanban },
     { href: '/network', label: 'My Network', icon: Users },
   ];
 
-  const rootPages = ['/dashboard', '/projects', '/settings', '/profile', '/search'];
+  const rootPages = ['/dashboard', '/projects', '/settings', '/profile', '/network'];
   const showBackButton = !rootPages.includes(pathname);
 
   return (
@@ -247,7 +246,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
             </Button>
           )}
 
-          <div className="flex-1" />
+          <div className="flex-1 flex items-center justify-center px-4">
+            <GlobalSearch />
+          </div>
 
           <div className="flex items-center gap-3">
             {isMounted ? (

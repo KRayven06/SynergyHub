@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
+import { useUser } from '@/contexts/UserContext';
 
 // --- TYPES ---
 type Task = {
@@ -50,6 +51,7 @@ type Message = {
 export default function CollaboratePage() {
     const params = useParams();
     const router = useRouter();
+    const { user: contextUser, updateUser } = useUser();
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -361,7 +363,7 @@ export default function CollaboratePage() {
                 <div>
                     {/* ✅ CLICKABLE PROJECT TITLE (Only active for Members) */}
                     {isAccessGranted ? (
-                        <div 
+                        <div
                             className="flex items-center gap-3 cursor-pointer group w-fit"
                             onClick={() => setIsOverviewOpen(true)}
                             title="Click to view project details"
@@ -464,7 +466,7 @@ export default function CollaboratePage() {
                             <TabsTrigger value="board" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><Layout className="w-4 h-4" /> Task Board</TabsTrigger>
                             <TabsTrigger value="chat" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><MessageSquare className="w-4 h-4" /> Chat</TabsTrigger>
                             <TabsTrigger value="meet" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><Video className="w-4 h-4" /> Meet</TabsTrigger>
-                            
+
                             {role === 'owner' && <TabsTrigger value="requests" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><Users className="w-4 h-4" /> Requests {incomingRequests.length > 0 && <Badge className="ml-1 h-5 px-1.5">{incomingRequests.length}</Badge>}</TabsTrigger>}
                         </TabsList>
 

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/logo';
-import { Loader2, Mail, Lock, Sparkles, ArrowRight } from "lucide-react";
+import { Loader2, Mail, Lock, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 
@@ -69,6 +69,20 @@ export default function LoginPage() {
       >
         <Card className="shadow-2xl border-border/50 bg-white/80 dark:bg-black/40 backdrop-blur-xl overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
+
+          {/* Back Button */}
+          <div className="absolute top-4 left-4 z-10">
+            <Link href="/">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1 text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back</span>
+              </Button>
+            </Link>
+          </div>
 
           <CardHeader className="text-center space-y-2 pb-6 pt-8">
             <div className="flex justify-center mb-4">

@@ -22,12 +22,21 @@ type SearchMode = 'basic' | 'smart' | 'projects';
 export default function SearchProfilesPage() {
     const searchParams = useSearchParams();
     const typeParam = searchParams.get('type');
+    const queryParam = searchParams.get('q');
 
-    const [query, setQuery] = useState("");
+    const [query, setQuery] = useState(queryParam || "");
     const [results, setResults] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
-    const [debouncedQuery, setDebouncedQuery] = useState("");
+    const [debouncedQuery, setDebouncedQuery] = useState(queryParam || "");
     const [mode, setMode] = useState<SearchMode>((typeParam === 'projects' ? 'projects' : 'basic') as SearchMode);
+
+    // Initialize search if query param exists
+    useEffect(() => {
+        if (queryParam) {
+            setQuery(queryParam);
+            setDebouncedQuery(queryParam);
+        }
+    }, [queryParam]);
 
     useEffect(() => {
         const handler = setTimeout(() => {
