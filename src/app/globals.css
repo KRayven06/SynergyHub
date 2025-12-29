@@ -128,3 +128,13 @@ h6 {
     color: hsl(var(--foreground));
   }
 }
+
+/* ✅ Shimmer animation for MetricCard indicators (replaces recharts) */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}

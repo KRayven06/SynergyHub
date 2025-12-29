@@ -41,10 +41,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import NotificationBell from '@/components/ui/NotificationBell';
-import SynergyHelp from '@/components/SynergyHelp';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { UserProvider, useUser } from '@/contexts/UserContext';
+
+// ✅ Dynamic imports for better code splitting
+import { NotificationBell, SynergyHelp } from '@/components/DynamicImports';
 
 // Fallback data
 import { demoUser } from '@/lib/data';

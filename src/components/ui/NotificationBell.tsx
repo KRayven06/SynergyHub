@@ -46,11 +46,12 @@ export default function NotificationBell() {
     }
   };
 
-  // Poll for new notifications
+
+  // ✅ Poll for new notifications (reduced frequency to prevent race conditions)
   useEffect(() => {
     if (session?.user) {
       fetchNotifications();
-      const interval = setInterval(fetchNotifications, 30000);
+      const interval = setInterval(fetchNotifications, 60000); // 60 seconds instead of 30
       return () => clearInterval(interval);
     }
   }, [session]);

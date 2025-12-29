@@ -21,7 +21,8 @@ interface SearchResult {
     type: 'profile' | 'project';
 }
 
-export function GlobalSearch() {
+// ✅ Memoized GlobalSearch component for better performance
+export const GlobalSearch = React.memo(function GlobalSearch() {
     const router = useRouter();
     const [query, setQuery] = React.useState('');
     const [isOpen, setIsOpen] = React.useState(false);
@@ -140,8 +141,9 @@ export function GlobalSearch() {
         setIsOpen(false);
     };
 
-    const profiles = results.filter(r => r.type === 'profile');
-    const projects = results.filter(r => r.type === 'project');
+    // ✅ Memoize filtered results to prevent recalculation on every render
+    const profiles = React.useMemo(() => results.filter(r => r.type === 'profile'), [results]);
+    const projects = React.useMemo(() => results.filter(r => r.type === 'project'), [results]);
 
     return (
         <div ref={searchRef} className="relative w-full max-w-md">
@@ -273,4 +275,4 @@ export function GlobalSearch() {
             )}
         </div>
     );
-}
+});

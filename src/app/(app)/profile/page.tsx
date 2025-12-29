@@ -25,15 +25,14 @@ export default function ProfilePage() {
         setMounted(true);
     }, []);
 
-    // Fetch connections count
+    // ✅ OPTIMIZED: Fetch only the count, not all connection data
     useEffect(() => {
         const fetchConnectionsCount = async () => {
             try {
-                const res = await fetch("/api/connections");
+                const res = await fetch("/api/connections/count");
                 if (res.ok) {
                     const data = await res.json();
-                    const accepted = data.requests.filter((r: any) => r.status === "accepted");
-                    setConnectionsCount(accepted.length);
+                    setConnectionsCount(data.count || 0);
                 }
             } catch (error) {
                 console.error("Failed to fetch connections count", error);

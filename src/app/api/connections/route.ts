@@ -18,13 +18,16 @@ export async function GET(req: Request) {
         // @ts-ignore
         const userId = session.user.id || session.user._id;
 
-        // Get all requests where current user is sender or recipient
+        // ✅ OPTIMIZED: Get all requests with field selection and lean queries
         const requests = await ConnectionRequest.find({
             $or: [{ sender: userId }, { recipient: userId }]
         })
+            .select('sender recipient status createdAt')
             .populate("sender", "name email image avatarUrl jobTitle")
             .populate("recipient", "name email image avatarUrl jobTitle")
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .limit(200) // Limit to prevent massive data transfer
+            .lean(); // Use lean() for faster queries
 
         return NextResponse.json({ requests });
 

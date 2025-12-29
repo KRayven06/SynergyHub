@@ -11,14 +11,16 @@ export async function GET(req) {
     const userId = searchParams.get("userId");
 
     // ✅ FIX: Block invalid IDs effectively
-    // This stops the crash when the frontend sends "undefined" or "null"
     if (!userId || userId === "undefined" || userId === "null") {
       return NextResponse.json({ notifications: [] });
     }
 
-    const notifications = await Notification.find({ recipient: userId })
+    // ✅ OPTIMIZED: Use correct field name and add field selection
+    const notifications = await Notification.find({ userId: userId })
+      .select('message type relatedId read createdAt userId')
       .sort({ createdAt: -1 })
-      .limit(20);
+      .limit(20)
+      .lean(); // Use lean() for faster queries
 
     return NextResponse.json({ notifications });
 

@@ -1,8 +1,13 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // ✅ Disable Strict Mode to stop double-fetching API calls
-  reactStrictMode: false,
+  // ✅ Enable Strict Mode to catch React anti-patterns and performance issues
+  reactStrictMode: true,
+
+  // 🚀 Optimize lucide-react imports for better tree-shaking
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
 
   /* config options here */
   typescript: {

@@ -62,8 +62,7 @@ export async function POST(req) {
     if (ownerId) {
       try {
         await Notification.create({
-          recipient: ownerId,
-          sender: finalApplicantId,
+          userId: ownerId,
           type: "REQUEST_RECEIVED",
           message: "You have a new project application.",
           relatedId: projectId
@@ -104,8 +103,7 @@ export async function PUT(req) {
     // Notification Logic
     try {
       await Notification.create({
-        recipient: updatedRequest.applicant._id,
-        sender: updatedRequest.project.owner,
+        userId: updatedRequest.applicant._id,
         type: status === 'accepted' ? "REQUEST_ACCEPTED" : "REQUEST_REJECTED",
         message: `Your request was ${status}`,
         relatedId: updatedRequest.project._id

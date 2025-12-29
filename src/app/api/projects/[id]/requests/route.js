@@ -15,8 +15,8 @@ export async function GET(req, { params }) {
     if (!id) return NextResponse.json({ error: "Project ID missing" }, { status: 400 });
 
     const requests = await Request.find({ project: id, status: 'pending' })
-        .populate('applicant', 'name email experienceLevel avatarUrl')
-        .sort({ createdAt: -1 });
+      .populate('applicant', 'name email experienceLevel avatarUrl')
+      .sort({ createdAt: -1 });
 
     // Always return a valid JSON object, even if array is empty
     return NextResponse.json({ requests: requests || [] });
@@ -48,16 +48,15 @@ export async function POST(req, { params }) {
 
     // Notify Owner (Optional)
     try {
-        const project = await Project.findById(projectId).populate('owner');
-        if (project?.owner) {
-            await Notification.create({
-                recipient: project.owner._id,
-                sender: userId,
-                type: "JOIN_REQUEST",
-                message: `New applicant for "${project.title}"`,
-                relatedId: projectId
-            });
-        }
+      const project = await Project.findById(projectId).populate('owner');
+      if (project?.owner) {
+        await Notification.create({
+          userId: project.owner._id,
+          type: "JOIN_REQUEST",
+          message: `New applicant for "${project.title}"`,
+          relatedId: projectId
+        });
+      }
     } catch (e) { console.error("Notification failed", e); }
 
     return NextResponse.json({ message: "Request sent", request: newRequest });

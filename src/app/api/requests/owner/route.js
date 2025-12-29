@@ -11,14 +11,14 @@ export async function POST(req) {
     const { userId } = await req.json();
 
     if (!userId) {
-        return NextResponse.json({ error: "User ID required" }, { status: 400 });
+      return NextResponse.json({ error: "User ID required" }, { status: 400 });
     }
 
     // 1. Find all projects owned by this user
     const myProjects = await Project.find({ owner: userId }).select('_id');
-    
+
     if (!myProjects || myProjects.length === 0) {
-        return NextResponse.json({ requests: [] });
+      return NextResponse.json({ requests: [] });
     }
 
     const projectIds = myProjects.map(p => p._id);
@@ -28,9 +28,11 @@ export async function POST(req) {
       project: { $in: projectIds },
       status: 'pending'
     })
-    .populate('applicant', 'name email experienceLevel avatarUrl') // Get applicant details
-    .populate('project', 'title') // Get project title
-    .sort({ createdAt: -1 });
+      .select('applicant project status message createdAt')
+      .populate('applicant', 'name email experienceLevel avatarUrl')
+      .populate('project', 'title')
+      .sort({ createdAt: -1 })
+      .lean(); // Use lean() for faster queries
 
     return NextResponse.json({ requests });
   } catch (error) {

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Line, LineChart, ResponsiveContainer } from "recharts";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -16,8 +15,8 @@ import { demoUser } from '@/lib/data';
 import Link from 'next/link';
 import { toast } from "sonner";
 
-// ... NoMatchSuggestions Component ...
-const NoMatchSuggestions = () => {
+// ✅ Memoized NoMatchSuggestions Component
+const NoMatchSuggestions = React.memo(() => {
     return (
         <div className="flex flex-col items-center justify-center p-8 text-center border-2 border-dashed border-border/50 rounded-xl bg-muted/20">
             <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
@@ -32,14 +31,11 @@ const NoMatchSuggestions = () => {
             </Button>
         </div>
     );
-}
+});
+NoMatchSuggestions.displayName = 'NoMatchSuggestions';
 
-// Mock Data for Sparklines
-const dataSmall = [
-    { value: 10 }, { value: 25 }, { value: 15 }, { value: 30 }, { value: 45 }, { value: 35 }, { value: 60 }
-];
-
-const MetricCard = ({ title, value, subtext, icon: Icon, color }: any) => (
+// ✅ Memoized MetricCard for better performance
+const MetricCard = React.memo(({ title, value, subtext, icon: Icon, color }: any) => (
     <div
         className="relative overflow-hidden rounded-2xl border border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 p-6 backdrop-blur-xl transition-all shadow-sm dark:shadow-none"
     >
@@ -59,21 +55,26 @@ const MetricCard = ({ title, value, subtext, icon: Icon, color }: any) => (
                     <h3 className="font-headline text-3xl font-bold tracking-tight">{value}</h3>
                     <p className="text-xs text-muted-foreground mt-1">{subtext}</p>
                 </div>
-                <div className="h-10 w-24 opacity-50">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={dataSmall}>
-                            <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} />
-                        </LineChart>
-                    </ResponsiveContainer>
+                {/* ✅ Replaced recharts with CSS gradient for better performance */}
+                <div className="h-10 w-24 opacity-50 rounded" style={{
+                    background: `linear-gradient(to top, ${color}20, ${color}40, ${color}60)`,
+                    position: 'relative',
+                    overflow: 'hidden'
+                }}>
+                    <div className="absolute inset-0" style={{
+                        background: `linear-gradient(90deg, transparent 0%, ${color}30 50%, transparent 100%)`,
+                        animation: 'shimmer 2s infinite'
+                    }} />
                 </div>
             </div>
         </div>
         <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-white/40 dark:to-white/5 pointer-events-none" />
     </div>
-);
+));
+MetricCard.displayName = 'MetricCard';
 
-// ✅ NEW: Skeleton Card for fast perceived loading
-const ProjectCardSkeleton = () => (
+// ✅ Memoized Skeleton Card for fast perceived loading
+const ProjectCardSkeleton = React.memo(() => (
     <Card className="flex flex-col h-full border-border/50 bg-card/80">
         <CardHeader className="pb-3">
             <div className="flex justify-between items-start gap-4">
@@ -95,7 +96,8 @@ const ProjectCardSkeleton = () => (
             <Skeleton className="h-10 w-full rounded-md" />
         </CardFooter>
     </Card>
-);
+));
+ProjectCardSkeleton.displayName = 'ProjectCardSkeleton';
 
 export default function DashboardPage() {
     const router = useRouter();
@@ -116,11 +118,12 @@ export default function DashboardPage() {
     // View mode state for grid/list toggle
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-    const getShortDescription = (fullDesc: string) => {
+    // ✅ Memoized helper functions
+    const getShortDescription = useCallback((fullDesc: string) => {
         if (!fullDesc) return "No description provided.";
         const [mainText] = fullDesc.split('---');
         return mainText.trim();
-    };
+    }, []);
 
 
 
@@ -163,51 +166,73 @@ export default function DashboardPage() {
 
         // 3. Fetch Data in Background (Parallel)
         if (currentUserId) {
-            // Fetch Projects (Usually Slowest)
-            fetch("/api/ai/match", {
+            // ✅ OPTIMIZED: Single aggregated API call instead of 4 separate calls
+            fetch("/api/dashboard", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ userId: currentUserId }),
             })
                 .then(res => res.json())
                 .then(data => {
-                    if (data.projects) {
-                        setProjects(data.projects);
+                    if (data.success && data.data) {
+                        setProjects(data.data.projects || []);
+                        setMyRequests(data.data.myRequests || []);
+                        setIncomingRequests(data.data.incomingRequests || []);
+                        setMyProjects(data.data.myProjects || []);
                     }
                 })
-                .catch(err => console.error(err))
-                .finally(() => setIsProjectsLoading(false));
-
-            // Fetch Requests (Fast)
-            const requestsPromise = fetch("/api/requests/user", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ userId: currentUserId }),
-            }).then(res => res.json()).then(data => {
-                if (data.requests) setMyRequests(data.requests);
-            });
-
-            // Fetch Incoming (Fast)
-            const incomingPromise = fetch("/api/requests/owner", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ userId: currentUserId }),
-            }).then(res => res.json()).then(data => {
-                if (data.requests) setIncomingRequests(data.requests);
-            });
-
-            // Fetch My Projects (For stats)
-            fetch(`/api/projects?userId=${currentUserId}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.projects) setMyProjects(data.projects);
+                .catch(err => {
+                    console.error('Dashboard API error:', err);
+                    // Fallback to individual calls if aggregated endpoint fails
+                    fetchIndividualData(currentUserId);
+                })
+                .finally(() => {
+                    setIsProjectsLoading(false);
+                    setIsRequestsLoading(false);
                 });
-
-            Promise.all([requestsPromise, incomingPromise]).finally(() => setIsRequestsLoading(false));
         }
     }, [status, session]);
 
-    const refreshRequests = async (manual: boolean = false) => {
+    // Fallback function for backward compatibility
+    const fetchIndividualData = (userId: string) => {
+        // Fetch Projects
+        fetch("/api/ai/match", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId }),
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.projects) setProjects(data.projects);
+            })
+            .catch(err => console.error(err))
+            .finally(() => setIsProjectsLoading(false));
+
+        // Fetch Requests
+        Promise.all([
+            fetch("/api/requests/user", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId }),
+            }).then(res => res.json()).then(data => {
+                if (data.requests) setMyRequests(data.requests);
+            }),
+            fetch("/api/requests/owner", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId }),
+            }).then(res => res.json()).then(data => {
+                if (data.requests) setIncomingRequests(data.requests);
+            }),
+            fetch(`/api/projects?userId=${userId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.projects) setMyProjects(data.projects);
+                })
+        ]).finally(() => setIsRequestsLoading(false));
+    };
+
+    const refreshRequests = useCallback(async (manual: boolean = false) => {
         const currentUserId = user.id || (user as any)._id;
         if (!currentUserId) return;
 
@@ -235,9 +260,9 @@ export default function DashboardPage() {
             if (manual === true) toast.success("Requests updated");
         } catch (e) { console.error(e) }
         finally { setIsRequestsLoading(false); }
-    };
+    }, [user]);
 
-    const handleRequestAction = async (requestId: string, status: 'accepted' | 'rejected') => {
+    const handleRequestAction = useCallback(async (requestId: string, status: 'accepted' | 'rejected') => {
         try {
             const res = await fetch("/api/requests", {
                 method: "PUT",
@@ -255,15 +280,15 @@ export default function DashboardPage() {
             console.error("Action failed", error);
             toast.error("Connection error");
         }
-    };
+    }, []);
 
-    const getStatusBadge = (status: string) => {
+    const getStatusBadge = useCallback((status: string) => {
         switch (status.toLowerCase()) {
             case 'accepted': return <Badge className="bg-green-500/15 text-green-600 dark:text-green-400 hover:bg-green-500/25 border-0"><CheckCircle className="w-3 h-3 mr-1" /> Accepted</Badge>;
             case 'rejected': return <Badge variant="destructive" className="bg-red-500/15 text-red-600 dark:text-red-400 hover:bg-red-500/25 border-0"><XCircle className="w-3 h-3 mr-1" /> Rejected</Badge>;
             default: return <Badge variant="secondary" className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/25 border-0"><Clock className="w-3 h-3 mr-1" /> Pending</Badge>;
         }
-    };
+    }, []);
 
     // Show initial loader ONLY for user check (very fast)
     if (isUserLoading) return (

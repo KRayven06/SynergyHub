@@ -35,18 +35,28 @@ export async function POST(request) {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
     await connectToDatabase();
-    // ✅ .populate('owner') fetches the User's name along with the project!
-    const projects = await Project.find().sort({ createdAt: -1 }).populate('owner', 'name email avatarUrl');
 
-    // DEBUG LOG
-    console.log(`Fetched ${projects.length} projects.`);
-    if (projects.length > 0) {
-      console.log("Sample project owner:", projects[0].owner);
-      console.log("Sample project data:", JSON.stringify(projects[0], null, 2));
+    // ✅ Get userId from query params if provided
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+
+    let query = {};
+
+    // If userId provided, filter for that user's projects
+    if (userId) {
+      query = { owner: userId };
     }
+
+    // ✅ OPTIMIZED: Select only required fields and limit results
+    const projects = await Project.find(query)
+      .select('title description techStack githubLink owner type timeCommitment teamSize createdAt team')
+      .sort({ createdAt: -1 })
+      .limit(100) // Limit to prevent massive data transfer
+      .populate('owner', 'name email avatarUrl')
+      .lean(); // Use lean() for faster queries
 
     return NextResponse.json({ projects }, { status: 200 });
   } catch (error) {

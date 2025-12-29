@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -88,32 +88,38 @@ export default function NetworkPage() {
         }
     };
 
-    if (loading) {
-        return <div className="p-8 text-center text-muted-foreground">Loading network...</div>;
-    }
-
     // @ts-ignore
     const myId = session?.user?.id || session?.user?._id;
 
-    const pendingRequests = requests.filter(
-        (req) => req.status === "pending" && req.recipient._id === myId
+    // ✅ Memoize filtered lists BEFORE any early returns (Rules of Hooks)
+    const pendingRequests = useMemo(() =>
+        requests.filter((req) => req.status === "pending" && req.recipient._id === myId),
+        [requests, myId]
     );
 
-    const sentRequests = requests.filter(
-        (req) => req.status === "pending" && req.sender._id === myId
+    const sentRequests = useMemo(() =>
+        requests.filter((req) => req.status === "pending" && req.sender._id === myId),
+        [requests, myId]
     );
 
-    const myConnections = requests.filter(
-        (req) => req.status === "accepted"
+    const myConnections = useMemo(() =>
+        requests.filter((req) => req.status === "accepted"),
+        [requests]
     );
 
-    // Filter connections by search
-    const filteredConnections = myConnections.filter((req) => {
-        const otherUser = req.sender._id === myId ? req.recipient : req.sender;
-        return otherUser.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            otherUser.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (otherUser.jobTitle?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-    });
+    // ✅ Memoize search filter
+    const filteredConnections = useMemo(() => {
+        return myConnections.filter((req) => {
+            const otherUser = req.sender._id === myId ? req.recipient : req.sender;
+            return otherUser.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                otherUser.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (otherUser.jobTitle?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
+        });
+    }, [myConnections, myId, searchQuery]);
+
+    if (loading) {
+        return <div className="p-8 text-center text-muted-foreground">Loading network...</div>;
+    }
 
     const ConnectionCard = ({ req, showRemove = false }: { req: ConnectionRequest; showRemove?: boolean }) => {
         const otherUser = req.sender._id === myId ? req.recipient : req.sender;
