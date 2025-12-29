@@ -39,15 +39,19 @@ const MetricCard = React.memo(({ title, value, subtext, icon: Icon, color }: any
     <div
         className="relative overflow-hidden rounded-2xl border border-border/50 dark:border-white/5 bg-card/80 dark:bg-white/5 p-6 backdrop-blur-xl transition-all shadow-sm dark:shadow-none"
     >
-        <div className={`absolute top-0 right-0 p-4 opacity-10 dark:opacity-20`} style={{ color }}>
-            <Icon className="h-16 w-16 -mr-4 -mt-4 rotate-12" />
-        </div>
+        {Icon && (
+            <div className={`absolute top-0 right-0 p-4 opacity-10 dark:opacity-20`} style={{ color }}>
+                <Icon className="h-16 w-16 -mr-4 -mt-4 rotate-12" />
+            </div>
+        )}
 
         <div className="relative z-10">
             <div className="flex items-center gap-2 mb-2">
-                <div className={`p-2 rounded-lg bg-secondary/50 dark:bg-white/5`} style={{ color }}>
-                    <Icon className="h-5 w-5" />
-                </div>
+                {Icon && (
+                    <div className={`p-2 rounded-lg bg-secondary/50 dark:bg-white/5`} style={{ color }}>
+                        <Icon className="h-5 w-5" />
+                    </div>
+                )}
                 <span className="text-sm font-medium text-muted-foreground">{title}</span>
             </div>
             <div className="flex items-end justify-between gap-4">
