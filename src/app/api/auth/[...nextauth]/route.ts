@@ -101,17 +101,26 @@ export const authOptions: NextAuthOptions = {
 
         // Option B: Accurate way (fetch fresh data from DB every time)
         // If you need real-time updates like 'hasCompletedOnboarding', keep this DB call:
-        await connectDB();
-        const dbUser = await User.findOne({ email: session.user.email });
+        try {
+          await connectDB();
+          const dbUser = await User.findOne({ email: session.user.email })
+            .select('hasCompletedOnboarding jobTitle avatarUrl image projectsJoined contributions')
+            .lean();
 
-        if (dbUser) {
-          (session.user as any).id = dbUser._id.toString();
-          (session.user as any).hasCompletedOnboarding = dbUser.hasCompletedOnboarding;
-          (session.user as any).jobTitle = dbUser.jobTitle;
-          (session.user as any).avatarUrl = dbUser.avatarUrl || dbUser.image;
-        } else {
-          // Fallback if DB user not found (rare)
-          (session.user as any).hasCompletedOnboarding = false;
+          if (dbUser) {
+            (session.user as any).id = dbUser._id.toString();
+            (session.user as any).hasCompletedOnboarding = dbUser.hasCompletedOnboarding;
+            (session.user as any).jobTitle = dbUser.jobTitle;
+            (session.user as any).avatarUrl = dbUser.avatarUrl || dbUser.image;
+            // Community stats
+            (session.user as any).projectsJoined = (dbUser as any).projectsJoined || 0;
+            (session.user as any).contributions = (dbUser as any).contributions || 0;
+          } else {
+            // Fallback if DB user not found (rare)
+            (session.user as any).hasCompletedOnboarding = false;
+          }
+        } catch (error) {
+          console.error("Session callback error:", error);
         }
       }
       return session;

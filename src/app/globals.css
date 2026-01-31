@@ -17,23 +17,22 @@ h6 {
 
 @layer base {
   :root {
-    /* Light Mode - High Contrast & Vibrancy */
+    /* Light Mode - Crisp & Airy */
     --background: 210 40% 98%;
-    /* Slate-50 */
+    /* Soft blue-white */
     --foreground: 222.2 84% 4.9%;
 
     --card: 0 0% 100%;
-    /* Pure White */
     --card-foreground: 222.2 84% 4.9%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 262 83% 58%;
-    /* Violet-600 */
+    --primary: 252 87% 65%;
+    /* Vivid Violet */
     --primary-foreground: 210 40% 98%;
+
     --secondary: 210 40% 96.1%;
-    /* Slate-100 */
     --secondary-foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
@@ -45,10 +44,9 @@ h6 {
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    /* Stronger Borders for Light Mode */
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 262 83% 58%;
+    --ring: 252 87% 65%;
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 98%;
@@ -62,53 +60,45 @@ h6 {
   }
 
   .dark {
-    /* Deep Saturated Charcoal/Slate Base - Deep Space */
-    --background: 240 10% 4%;
-    /* #09090b */
+    /* Dark Mode - Deep Space & Neon */
+    --background: 260 20% 4%;
+    /* Very deep violet-black */
     --foreground: 210 40% 98%;
 
-    /* Sophisticated Glass - Luminous */
-    --card: 240 10% 5%;
-    /* Slightly lighter than bg */
+    --card: 260 20% 6%;
+    /* Slightly lighter */
     --card-foreground: 210 40% 98%;
-    /* Popover Glass */
-    --popover: 240 10% 4%;
+
+    --popover: 260 20% 6%;
     --popover-foreground: 210 40% 98%;
 
-    /* Electric Indigo/Violet Accent */
     --primary: 263 70% 50%;
-    /* #7c3aed */
+    /* Electric Purple */
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 215 15% 15%;
-    /* Muted Slate */
+    --secondary: 260 10% 12%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 215 15% 15%;
+    --muted: 260 10% 12%;
     --muted-foreground: 215 20% 65%;
 
     --accent: 263 70% 50%;
-    /* Reuse primary for accents */
     --accent-foreground: 210 40% 98%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    /* Glowing Borders */
-    --border: 240 5.9% 15%;
-    /* Subtle/Darker */
-    --input: 240 5.9% 15%;
+    --border: 260 20% 15%;
+    --input: 260 20% 15%;
     --ring: 263 70% 50%;
 
-    /* Glass Sidebar */
-    --sidebar-background: 240 10% 4%;
+    --sidebar-background: 260 20% 4%;
     --sidebar-foreground: 240 4.8% 80%;
     --sidebar-primary: 263 70% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5.9% 10%;
-    /* Subtle highlight */
+    --sidebar-accent: 260 10% 12%;
     --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 5.9% 10%;
+    --sidebar-border: 260 20% 10%;
     --sidebar-ring: 263 70% 50%;
   }
 }
@@ -122,18 +112,32 @@ h6 {
     @apply bg-background text-foreground;
   }
 
-  /* Fix for native select options in dark mode */
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Glassmorphism Utilities */
+  .glass {
+    @apply bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl;
+  }
+
+  .glass-dark {
+    @apply bg-black/20 backdrop-blur-lg border border-white/5 shadow-xl;
+  }
+
+  /* Fix for native select */
   select option {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
 }
 
-/* ✅ Shimmer animation for MetricCard indicators (replaces recharts) */
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }

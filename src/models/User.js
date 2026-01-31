@@ -6,7 +6,7 @@ const SkillSchema = new mongoose.Schema({
   level: { type: String, default: "Beginner" },
   mode: { type: String, default: "Learner" },
   verification: {
-    type: { type: String, default: "Self-Declared" }, 
+    type: { type: String, default: "Self-Declared" },
     url: { type: String, default: "" }
   }
 });
@@ -17,8 +17,8 @@ const UserSchema = new mongoose.Schema({
   password: { type: String, required: false },
 
   // Profile Fields
-  avatarUrl: { type: String }, 
-  image: { type: String },     
+  avatarUrl: { type: String },
+  image: { type: String },
 
   jobTitle: { type: String, default: "" },
   bio: { type: String, default: "" },
@@ -48,5 +48,10 @@ const UserSchema = new mongoose.Schema({
   resetOtp: String,
   resetOtpExpire: Date,
 }, { timestamps: true });
+
+// ✅ Indexes for user search & networking
+UserSchema.index({ "skills.name": 1 }); // Search developers by skill
+UserSchema.index({ jobTitle: "text", Bio: "text" }); // Full-text search on profile
+UserSchema.index({ isActive: 1 }); // Filter inactive users
 
 export default mongoose.models.User || mongoose.model("User", UserSchema);

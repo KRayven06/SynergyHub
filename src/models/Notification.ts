@@ -13,7 +13,18 @@ const NotificationSchema = new mongoose.Schema({
     },
     type: {
         type: String,
-        enum: ["info", "success", "warning", "connection", "project"],
+        enum: [
+            "info",
+            "success",
+            "warning",
+            "error",
+            "connection",
+            "project",
+            "REQUEST_RECEIVED",
+            "REQUEST_ACCEPTED",
+            "REQUEST_REJECTED",
+            "JOIN_REQUEST"
+        ],
         default: "info",
     },
     relatedId: {

@@ -73,12 +73,19 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 location: session.user.location,
                 // @ts-ignore
                 hasCompletedOnboarding: session.user.hasCompletedOnboarding,
+                // @ts-ignore
+                projectsJoined: session.user.projectsJoined,
+                // @ts-ignore
+                contributions: session.user.contributions,
             };
 
-            // Fetch fresh stats from API
+            // Fetch fresh stats from API ONLY if missing from session
             try {
                 const userId = userData.id || userData._id;
-                if (userId) {
+                // Optimization: If session already has stats, skip the API call
+                const hasStats = userData.projectsJoined !== undefined;
+
+                if (userId && !hasStats) {
                     const response = await fetch(`/api/users/${userId}`);
                     if (response.ok) {
                         const apiData = await response.json();

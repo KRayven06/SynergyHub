@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { signOut, useSession } from "next-auth/react";
 import { useUser } from "@/contexts/UserContext";
 import { useTheme } from "next-themes";
+import { GlassCard } from "@/components/ui/glass-card";
 
 export default function SettingsPage() {
   const { user } = useUser();
@@ -167,22 +168,22 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-8 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       <div className="flex flex-col gap-2">
         <h1 className="font-headline text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-violet-400">Settings</h1>
         <p className="text-muted-foreground text-lg">Manage your account preferences, notifications, and security.</p>
       </div>
 
       <Tabs defaultValue="account" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 lg:w-[400px] bg-muted/50 p-1">
-          <TabsTrigger value="account">Account</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 lg:w-[400px] bg-secondary/50 p-1 rounded-xl backdrop-blur-md border border-border/50">
+          <TabsTrigger value="account" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Account</TabsTrigger>
+          <TabsTrigger value="notifications" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Notifications</TabsTrigger>
+          <TabsTrigger value="appearance" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Appearance</TabsTrigger>
         </TabsList>
 
         {/* ACCOUNT TAB */}
         <TabsContent value="account" className="mt-8 space-y-6">
-          <Card className="border-border/40 bg-zinc-50/50 dark:bg-zinc-950/50 backdrop-blur-xl shadow-sm">
+          <GlassCard noHover>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /> Security & Login</CardTitle>
               <CardDescription>Update your password and secure your account.</CardDescription>
@@ -199,7 +200,7 @@ export default function SettingsPage() {
                         value={passwords.current}
                         onChange={handlePasswordChange}
                         placeholder="••••••••"
-                        className="bg-background/50 border-input/50"
+                        className="bg-secondary/30 border-border/50"
                       />
                     </div>
                   </div>
@@ -223,7 +224,7 @@ export default function SettingsPage() {
                     value={passwords.new}
                     onChange={handlePasswordChange}
                     placeholder="••••••••"
-                    className="bg-background/50 border-input/50"
+                    className="bg-secondary/30 border-border/50"
                   />
                 </div>
                 <div className="space-y-2">
@@ -234,27 +235,27 @@ export default function SettingsPage() {
                     value={passwords.confirm}
                     onChange={handlePasswordChange}
                     placeholder="••••••••"
-                    className="bg-background/50 border-input/50"
+                    className="bg-secondary/30 border-border/50"
                   />
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="border-t border-t-border/40 bg-muted/20 px-6 py-4 flex justify-end">
-              <Button onClick={updatePassword} disabled={isLoading}>
+            <CardFooter className="border-t border-t-border/40 bg-secondary/10 px-6 py-4 flex justify-end">
+              <Button onClick={updatePassword} disabled={isLoading} className="bg-primary hover:bg-primary/90">
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 {isOAuthUser ? "Set Password" : "Update Password"}
               </Button>
             </CardFooter>
-          </Card>
+          </GlassCard>
 
 
-          <Card className="border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/10 backdrop-blur-xl">
+          <GlassCard className="border-red-500/20 bg-red-500/5 dark:bg-red-500/5" noHover>
             <CardHeader>
               <CardTitle className="text-red-600 dark:text-red-400 flex items-center gap-2"><AlertCircle className="h-5 w-5" /> Danger Zone</CardTitle>
               <CardDescription>Irreversible actions. Proceed with caution.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 border border-yellow-200 dark:border-yellow-900/50 rounded-lg bg-background/50">
+              <div className="flex items-center justify-between p-4 border border-yellow-500/20 rounded-xl bg-background/40">
                 <div>
                   <p className="font-semibold text-foreground">Deactivate Account</p>
                   <p className="text-sm text-muted-foreground">Temporarily disable your account. You can reactivate it anytime.</p>
@@ -263,13 +264,13 @@ export default function SettingsPage() {
                   variant="outline"
                   onClick={deactivateAccount}
                   disabled={isLoading}
-                  className="border-yellow-200 dark:border-yellow-900 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 text-yellow-600 dark:text-yellow-500"
+                  className="border-yellow-500/30 text-yellow-600 dark:text-yellow-500 hover:bg-yellow-500/10"
                 >
                   Deactivate
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between p-4 border border-red-200 dark:border-red-900/50 rounded-lg bg-background/50">
+              <div className="flex items-center justify-between p-4 border border-red-500/20 rounded-xl bg-background/40">
                 <div>
                   <p className="font-semibold text-foreground">Delete Account</p>
                   <p className="text-sm text-muted-foreground">Permanently remove your account and all associated data.</p>
@@ -283,18 +284,18 @@ export default function SettingsPage() {
                 </Button>
               </div>
             </CardContent>
-          </Card>
+          </GlassCard>
         </TabsContent>
 
         {/* NOTIFICATIONS TAB */}
         <TabsContent value="notifications" className="mt-8">
-          <Card className="border-border/40 bg-zinc-50/50 dark:bg-zinc-950/50 backdrop-blur-xl shadow-sm">
+          <GlassCard noHover>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5 text-primary" /> Email Preferences</CardTitle>
               <CardDescription>Choose exactly what you want to be notified about.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between space-x-2 p-4 rounded-lg hover:bg-muted/30 transition-colors">
+              <div className="flex items-center justify-between space-x-2 p-4 rounded-lg hover:bg-secondary/30 transition-colors">
                 <Label className="flex flex-col space-y-1 cursor-pointer">
                   <span className="font-medium">Project Invites</span>
                   <span className="font-normal text-sm text-muted-foreground">Receive emails when you are invited to a project.</span>
@@ -305,7 +306,7 @@ export default function SettingsPage() {
                 />
               </div>
               <Separator className="bg-border/50" />
-              <div className="flex items-center justify-between space-x-2 p-4 rounded-lg hover:bg-muted/30 transition-colors">
+              <div className="flex items-center justify-between space-x-2 p-4 rounded-lg hover:bg-secondary/30 transition-colors">
                 <Label className="flex flex-col space-y-1 cursor-pointer">
                   <span className="font-medium">New Matches</span>
                   <span className="font-normal text-sm text-muted-foreground">Weekly summary of new AI project matches.</span>
@@ -316,7 +317,7 @@ export default function SettingsPage() {
                 />
               </div>
               <Separator className="bg-border/50" />
-              <div className="flex items-center justify-between space-x-2 p-4 rounded-lg hover:bg-muted/30 transition-colors">
+              <div className="flex items-center justify-between space-x-2 p-4 rounded-lg hover:bg-secondary/30 transition-colors">
                 <Label className="flex flex-col space-y-1 cursor-pointer">
                   <span className="font-medium">Marketing & Tips</span>
                   <span className="font-normal text-sm text-muted-foreground">Receive updates about new features and best practices.</span>
@@ -327,18 +328,18 @@ export default function SettingsPage() {
                 />
               </div>
             </CardContent>
-            <CardFooter className="border-t border-border/40 bg-muted/20 px-6 py-4 flex justify-end">
-              <Button onClick={savePreferences} disabled={isLoading}>
+            <CardFooter className="border-t border-border/40 bg-secondary/10 px-6 py-4 flex justify-end">
+              <Button onClick={savePreferences} disabled={isLoading} className="bg-primary hover:bg-primary/90">
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Save Preferences
               </Button>
             </CardFooter>
-          </Card>
+          </GlassCard>
         </TabsContent>
 
         {/* APPEARANCE TAB */}
         <TabsContent value="appearance" className="mt-8">
-          <Card className="border-border/40 bg-zinc-50/50 dark:bg-zinc-950/50 backdrop-blur-xl shadow-sm">
+          <GlassCard noHover>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Palette className="h-5 w-5 text-primary" /> Theme Preferences</CardTitle>
               <CardDescription>Customize the look and feel of the application.</CardDescription>
@@ -353,39 +354,45 @@ export default function SettingsPage() {
                   {/* LIGHT */}
                   <div
                     onClick={() => setTheme('light')}
-                    className={`h-24 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'light' ? 'border-primary bg-secondary/50' : 'border-border bg-background hover:bg-secondary/20'}`}
+                    className={`h-28 rounded-xl border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'light' ? 'border-primary bg-secondary/80 ring-2 ring-primary/20' : 'border-border/50 bg-background/50 hover:bg-secondary/40 hover:border-border'}`}
                   >
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="h-8 w-8 rounded-full bg-white border border-gray-200 shadow-sm" />
-                      <span className={`text-xs font-semibold ${theme === 'light' ? 'text-primary' : 'text-foreground'}`}>Light</span>
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center">
+                        <div className="h-4 w-4 bg-primary rounded-full" />
+                      </div>
+                      <span className={`text-sm font-semibold ${theme === 'light' ? 'text-primary' : 'text-foreground'}`}>Light</span>
                     </div>
                   </div>
 
                   {/* DARK */}
                   <div
                     onClick={() => setTheme('dark')}
-                    className={`h-24 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'dark' ? 'border-primary bg-secondary/50' : 'border-border bg-background hover:bg-secondary/20'}`}
+                    className={`h-28 rounded-xl border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'dark' ? 'border-primary bg-secondary/80 ring-2 ring-primary/20' : 'border-border/50 bg-background/50 hover:bg-secondary/40 hover:border-border'}`}
                   >
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="h-8 w-8 rounded-full bg-slate-900 border border-slate-800 shadow-sm" />
-                      <span className={`text-xs font-semibold ${theme === 'dark' ? 'text-primary' : 'text-foreground'}`}>Dark</span>
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-slate-950 border border-slate-800 shadow-sm flex items-center justify-center">
+                        <div className="h-4 w-4 bg-primary rounded-full" />
+                      </div>
+                      <span className={`text-sm font-semibold ${theme === 'dark' ? 'text-primary' : 'text-foreground'}`}>Dark</span>
                     </div>
                   </div>
 
                   {/* SYSTEM */}
                   <div
                     onClick={() => setTheme('system')}
-                    className={`h-24 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'system' ? 'border-primary bg-secondary/50' : 'border-border bg-background hover:bg-secondary/20'}`}
+                    className={`h-28 rounded-xl border-2 flex items-center justify-center cursor-pointer transition-all ${theme === 'system' ? 'border-primary bg-secondary/80 ring-2 ring-primary/20' : 'border-border/50 bg-background/50 hover:bg-secondary/40 hover:border-border'}`}
                   >
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-white to-slate-900 border border-border shadow-sm" />
-                      <span className={`text-xs font-semibold ${theme === 'system' ? 'text-primary' : 'text-foreground'}`}>System</span>
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-white to-slate-950 border border-border shadow-sm flex items-center justify-center">
+                        <div className="h-4 w-4 bg-primary rounded-full mix-blend-difference" />
+                      </div>
+                      <span className={`text-sm font-semibold ${theme === 'system' ? 'text-primary' : 'text-foreground'}`}>System</span>
                     </div>
                   </div>
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </GlassCard>
         </TabsContent>
       </Tabs>
     </div>
