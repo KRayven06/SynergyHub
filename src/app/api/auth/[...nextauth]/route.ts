@@ -9,10 +9,12 @@ import { NextAuthOptions } from "next-auth";
 
 export const authOptions: NextAuthOptions = {
   providers: [
-    // 1. Google Provider (Keep as is)
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      httpOptions: {
+        timeout: 15000,
+      },
     }),
 
     // 2. Credentials Provider (Restores Email/Password Login)
@@ -85,43 +87,42 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
 
-    // 2. Handle JWT (Add User ID to Token)
-    async jwt({ token, user }) {
-      if (user) {
-        token.sub = user.id; // Store MongoDB ID in token
+    // 2. Handle JWT
+    async jwt({ token, user, trigger }) {
+      const needsBackfill = user || trigger === "update" || (token.email && token.hasCompletedOnboarding === undefined);
+      
+      if (needsBackfill) {
+        try {
+          await connectDB();
+          const dbUser = await User.findOne({ email: token.email })
+            .select('_id hasCompletedOnboarding jobTitle avatarUrl image projectsJoined contributions')
+            .lean();
+
+          if (dbUser) {
+            token.sub = (dbUser._id as any).toString();
+            token.hasCompletedOnboarding = (dbUser as any).hasCompletedOnboarding;
+            token.jobTitle = (dbUser as any).jobTitle;
+            token.avatarUrl = (dbUser as any).avatarUrl || (dbUser as any).image;
+            token.projectsJoined = (dbUser as any).projectsJoined || 0;
+            token.contributions = (dbUser as any).contributions || 0;
+          }
+        } catch (error) {
+          console.error("JWT callback DB error:", error);
+        }
       }
       return token;
     },
 
-    // 3. Handle Session (Add User ID to Client Session)
+    // 3. Handle Session
     async session({ session, token }) {
       if (session.user) {
-        // Option A: Fast way (read from token)
         (session.user as any).id = token.sub;
-
-        // Option B: Accurate way (fetch fresh data from DB every time)
-        // If you need real-time updates like 'hasCompletedOnboarding', keep this DB call:
-        try {
-          await connectDB();
-          const dbUser = await User.findOne({ email: session.user.email })
-            .select('hasCompletedOnboarding jobTitle avatarUrl image projectsJoined contributions')
-            .lean();
-
-          if (dbUser) {
-            (session.user as any).id = dbUser._id.toString();
-            (session.user as any).hasCompletedOnboarding = dbUser.hasCompletedOnboarding;
-            (session.user as any).jobTitle = dbUser.jobTitle;
-            (session.user as any).avatarUrl = dbUser.avatarUrl || dbUser.image;
-            // Community stats
-            (session.user as any).projectsJoined = (dbUser as any).projectsJoined || 0;
-            (session.user as any).contributions = (dbUser as any).contributions || 0;
-          } else {
-            // Fallback if DB user not found (rare)
-            (session.user as any).hasCompletedOnboarding = false;
-          }
-        } catch (error) {
-          console.error("Session callback error:", error);
-        }
+        (session.user as any)._id = token.sub;
+        (session.user as any).hasCompletedOnboarding = token.hasCompletedOnboarding;
+        (session.user as any).jobTitle = token.jobTitle;
+        (session.user as any).avatarUrl = token.avatarUrl;
+        (session.user as any).projectsJoined = token.projectsJoined;
+        (session.user as any).contributions = token.contributions;
       }
       return session;
     },

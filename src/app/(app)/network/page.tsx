@@ -30,23 +30,30 @@ export default function NetworkPage() {
     const [searchQuery, setSearchQuery] = useState("");
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-    useEffect(() => {
-        fetchConnections();
-    }, [session]);
-
-    const fetchConnections = async () => {
+    const fetchConnections = useCallback(async (signal?: AbortSignal) => {
         try {
-            const res = await fetch("/api/connections");
+            const res = await fetch("/api/connections", { signal });
             if (res.ok) {
                 const data = await res.json();
-                setRequests(data.requests);
+                setRequests(data.requests || []);
             }
-        } catch (error) {
+        } catch (error: any) {
+            if (error.name === 'AbortError') return;
             console.error("Failed to fetch connections", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        // Only run if session is fully loaded
+        if (!session?.user) return;
+        
+        const controller = new AbortController();
+        fetchConnections(controller.signal);
+        
+        return () => controller.abort();
+    }, [(session?.user as any)?.id, fetchConnections]);
 
     const handleResponse = async (requestId: string, action: "accept" | "reject") => {
         try {
@@ -91,28 +98,34 @@ export default function NetworkPage() {
     // @ts-ignore
     const myId = session?.user?.id || session?.user?._id;
 
+    // ✅ Filter out ghost requests (deleted users) before processing
+    // Re-applied fix after git reset
+    const validRequests = useMemo(() => requests.filter(req => req?.sender?._id && req?.recipient?._id), [requests]);
+
     // ✅ Memoize filtered lists BEFORE any early returns (Rules of Hooks)
     const pendingRequests = useMemo(() =>
-        requests.filter((req) => req.status === "pending" && req.recipient._id === myId),
-        [requests, myId]
+        validRequests.filter((req) => req.status === "pending" && req.recipient._id === myId),
+        [validRequests, myId]
     );
 
     const sentRequests = useMemo(() =>
-        requests.filter((req) => req.status === "pending" && req.sender._id === myId),
-        [requests, myId]
+        validRequests.filter((req) => req.status === "pending" && req.sender._id === myId),
+        [validRequests, myId]
     );
 
     const myConnections = useMemo(() =>
-        requests.filter((req) => req.status === "accepted"),
-        [requests]
+        validRequests.filter((req) => req.status === "accepted"),
+        [validRequests]
     );
 
-    // ✅ Memoize search filter
+    // ✅ Memoize search filter with optional chaining for safety
     const filteredConnections = useMemo(() => {
         return myConnections.filter((req) => {
             const otherUser = req.sender._id === myId ? req.recipient : req.sender;
-            return otherUser.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                otherUser.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            if (!otherUser) return false;
+            
+            return otherUser.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                otherUser.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 (otherUser.jobTitle?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
         });
     }, [myConnections, myId, searchQuery]);

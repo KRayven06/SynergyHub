@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Bell, Check, Info } from "lucide-react";
 // import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export default function NotificationBell() {
   const router = useRouter();
 
   // 1. Fetch Notifications (Only when session exists)
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async (signal?: AbortSignal) => {
     // Ensure safe access to user ID
     if (!session?.user) return;
 
@@ -32,7 +32,7 @@ export default function NotificationBell() {
     if (!userId) return;
 
     try {
-      const res = await fetch(`/api/notifications?userId=${userId}`);
+      const res = await fetch(`/api/notifications?userId=${userId}`, { signal });
       if (!res.ok) return;
 
       const data = await res.json();
@@ -41,20 +41,34 @@ export default function NotificationBell() {
         const unread = data.notifications.filter((n: any) => !n.read).length;
         setUnreadCount(unread);
       }
-    } catch (error) {
+    } catch (error: any) {
+      if (error.name === 'AbortError') return;
       console.error("Notify Error:", error);
     }
-  };
+  }, [session?.user]);
 
-
-  // ✅ Poll for new notifications (reduced frequency to prevent race conditions)
+  // ✅ Poll for new notifications (prevent race conditions)
   useEffect(() => {
-    if (session?.user) {
-      fetchNotifications();
-      const interval = setInterval(fetchNotifications, 60000); // 60 seconds instead of 30
-      return () => clearInterval(interval);
-    }
-  }, [session]);
+    if (!session?.user) return;
+    
+    // @ts-ignore
+    if (!session.user.id && !session.user._id) return;
+    
+    const controller = new AbortController();
+    fetchNotifications(controller.signal);
+    
+    // Only poll if window is visible to save requests
+    const interval = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            fetchNotifications();
+        }
+    }, 60000); 
+    
+    return () => {
+        controller.abort();
+        clearInterval(interval);
+    };
+  }, [session?.user, fetchNotifications]);
 
   // 2. Mark as Read Handler
   const markAsRead = async (id: string, relatedId?: string) => {

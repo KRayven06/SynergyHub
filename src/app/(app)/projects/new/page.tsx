@@ -1,11 +1,11 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-// import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
@@ -15,8 +15,10 @@ import { useRouter } from 'next/navigation';
 
 export default function CreateProjectPage() {
     const router = useRouter();
+    const { data: session, status } = useSession();
 
     const [loading, setLoading] = useState(false);
+    const [fetchingRepo, setFetchingRepo] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
 
     // Form States
@@ -36,14 +38,15 @@ export default function CreateProjectPage() {
     const availableRoles = ['Team Lead', 'Developer', 'Designer', 'Operations', 'Tester', 'Product Manager'];
 
     useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (!storedUser) {
+        if (status === 'loading') return;
+        
+        if (!session?.user) {
             router.push("/login");
         } else {
-            const user = JSON.parse(storedUser);
-            setUserId(user.id || user._id);
+            // @ts-ignore
+            setUserId(session.user.id || session.user._id);
         }
-    }, [router]);
+    }, [session, status, router]);
 
     const addSkill = () => {
         if (currentSkill && !skills.includes(currentSkill)) {
@@ -54,6 +57,61 @@ export default function CreateProjectPage() {
 
     const removeSkill = (skillToRemove: string) => {
         setSkills(skills.filter(skill => skill !== skillToRemove));
+    };
+
+    const fetchGithubData = async () => {
+        if (!repoLink) {
+            toast.error("Please enter a GitHub repository URL first.");
+            return;
+        }
+
+        // Extract owner and repo from URL
+        const match = repoLink.match(/github\.com\/([^\/]+)\/([^\/]+)/);
+        if (!match) {
+            toast.error("Invalid GitHub URL.", { description: "Must format as https://github.com/owner/repo" });
+            return;
+        }
+
+        const owner = match[1];
+        const repo = match[2].replace('.git', '');
+
+        setFetchingRepo(true);
+        try {
+            // 1. Fetch Repo info
+            const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
+            if (!repoRes.ok) throw new Error("Repository not found or private.");
+            const repoData = await repoRes.json();
+
+            // 2. Fetch Languages
+            const langRes = await fetch(repoData.languages_url);
+            let techStack: string[] = [];
+            if (langRes.ok) {
+                const langData = await langRes.json();
+                techStack = Object.keys(langData);
+            } else if (repoData.language) {
+                techStack = [repoData.language];
+            }
+
+            // Update state
+            if (repoData.name && !title) {
+                // Capitalize and format name nicely
+                setTitle(repoData.name.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()));
+            }
+            if (repoData.description && !description) {
+                setDescription(repoData.description);
+            }
+            
+            // Merge skills uniquely
+            if (techStack.length > 0) {
+                setSkills(prev => Array.from(new Set([...prev, ...techStack])));
+            }
+
+            toast.success("GitHub Data Fetched! ✨", { description: "Project details auto-filled successfully." });
+        } catch (error: any) {
+            toast.error("Failed to fetch repository details", { description: error.message });
+        } finally {
+            setFetchingRepo(false);
+        }
     };
 
     const toggleRole = (role: string) => {
@@ -207,12 +265,24 @@ export default function CreateProjectPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label className="font-semibold">Repository Link (Optional)</Label>
-                                <Input
-                                    placeholder="https://github.com/username/repo"
-                                    value={repoLink}
-                                    onChange={(e) => setRepoLink(e.target.value)}
-                                    className="bg-background/50 border-border/60 h-10"
-                                />
+                                <div className="flex gap-2">
+                                    <Input
+                                        placeholder="https://github.com/username/repo"
+                                        value={repoLink}
+                                        onChange={(e) => setRepoLink(e.target.value)}
+                                        className="bg-background/50 border-border/60 h-10 flex-1"
+                                    />
+                                    <Button 
+                                        type="button" 
+                                        variant="outline" 
+                                        onClick={fetchGithubData}
+                                        disabled={fetchingRepo || !repoLink}
+                                        className="h-10 shrink-0 border-primary/20 hover:border-primary/50 text-foreground shadow-sm group hover:bg-primary/5"
+                                    >
+                                        {fetchingRepo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2 text-primary group-hover:text-primary transition-colors" />}
+                                        {fetchingRepo ? "Fetching..." : "Auto-fill"}
+                                    </Button>
+                                </div>
                             </div>
                         </div>
 

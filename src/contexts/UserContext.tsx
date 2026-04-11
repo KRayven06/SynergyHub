@@ -45,6 +45,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const { data: session, status } = useSession();
     const [user, setUser] = React.useState<User | null>(null);
     const [isLoading, setIsLoading] = React.useState(false);
+    
+    const abortControllerRef = React.useRef<AbortController | null>(null);
+    const hasFetchedRef = React.useRef<Record<string, boolean>>({});
 
     // Sync user data from session and localStorage
     const syncUserData = React.useCallback(async () => {
@@ -85,15 +88,20 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 // Optimization: If session already has stats, skip the API call
                 const hasStats = userData.projectsJoined !== undefined;
 
-                if (userId && !hasStats) {
-                    const response = await fetch(`/api/users/${userId}`);
+                if (userId && !hasStats && !hasFetchedRef.current[userId]) {
+                    hasFetchedRef.current[userId] = true;
+                    if (abortControllerRef.current) abortControllerRef.current.abort();
+                    abortControllerRef.current = new AbortController();
+
+                    const response = await fetch(`/api/users/${userId}`, { signal: abortControllerRef.current.signal });
                     if (response.ok) {
                         const apiData = await response.json();
                         // Merge API data (which includes calculated stats)
                         userData = { ...userData, ...apiData };
                     }
                 }
-            } catch (error) {
+            } catch (error: any) {
+                if (error.name === 'AbortError') return;
                 console.error('Error fetching user stats:', error);
             }
         }
@@ -127,12 +135,20 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     // Listen for user-updated events
     React.useEffect(() => {
+        let timeoutId: NodeJS.Timeout;
         const handleUserUpdate = () => {
-            syncUserData();
+             // Debounce the update event so rapid syncs don't crash
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => {
+                syncUserData();
+            }, 100);
         };
 
         window.addEventListener('user-updated', handleUserUpdate);
-        return () => window.removeEventListener('user-updated', handleUserUpdate);
+        return () => {
+            window.removeEventListener('user-updated', handleUserUpdate);
+            clearTimeout(timeoutId);
+        };
     }, [syncUserData]);
 
     // Update user data

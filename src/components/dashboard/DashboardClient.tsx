@@ -42,6 +42,13 @@ export default function DashboardClient({
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
+    // Memoized Metrics to prevent render lag
+    const pendingMyRequestsCount = React.useMemo(() => {
+        return myRequests.filter(r => r.status === 'pending').length;
+    }, [myRequests]);
+
+    const incomingRequestsCount = incomingRequests.length;
+
     // Helper functions
     const getShortDescription = useCallback((fullDesc: string) => {
         if (!fullDesc) return "No description provided.";
@@ -128,10 +135,10 @@ export default function DashboardClient({
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 border-b border-border/40 pb-6">
                     <TabsList className="bg-secondary/40 dark:bg-white/5 p-1 h-auto rounded-full border border-border/40 dark:border-white/5 backdrop-blur-md">
                         <TabsTrigger value="projects" className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"><BrainCircuit className="h-4 w-4 mr-2" /> Recommended</TabsTrigger>
-                        <TabsTrigger value="requests" onClick={() => refreshRequests(false)} className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"><Send className="h-4 w-4 mr-2" /> Applications {myRequests.filter(r => r.status === 'pending').length > 0 && `(${myRequests.filter(r => r.status === 'pending').length})`}</TabsTrigger>
+                        <TabsTrigger value="requests" onClick={() => refreshRequests(false)} className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"><Send className="h-4 w-4 mr-2" /> Applications {pendingMyRequestsCount > 0 && `(${pendingMyRequestsCount})`}</TabsTrigger>
                         <TabsTrigger value="inbox" onClick={() => refreshRequests(false)} className="rounded-full px-6 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all relative">
                             Inbox
-                            {incomingRequests.length > 0 && <span className="ml-2 bg-red-500 text-white rounded-full text-[10px] h-5 w-5 flex items-center justify-center">{incomingRequests.length}</span>}
+                            {incomingRequestsCount > 0 && <span className="ml-2 bg-red-500 text-white rounded-full text-[10px] h-5 w-5 flex items-center justify-center">{incomingRequestsCount}</span>}
                         </TabsTrigger>
                     </TabsList>
 

@@ -71,10 +71,10 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
     }
   }, [session, router]);
 
-  const handleLogout = async () => {
+  const handleLogout = React.useCallback(async () => {
     localStorage.removeItem("user");
     await signOut({ callbackUrl: "/" });
-  };
+  }, []);
 
   // Memoize navigation items to prevent unnecessary re-renders
   const navItems = React.useMemo(() => [
@@ -89,14 +89,14 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
   // Prevent hydration mismatch for the Back button
   if (!isMounted) return null;
 
-  return (
+    return (
     <>
       <div className="fixed inset-0 bg-background -z-50" />
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-50/50 via-white to-white dark:from-slate-900 dark:via-[#0a0a0f] dark:to-black -z-50" />
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-50/50 via-white to-white dark:from-slate-900 dark:via-[#0a0a0f] dark:to-black -z-50" style={{ willChange: 'transform', transform: 'translateZ(0)' }} />
       <div className="fixed inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none -z-40" />
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[400px] bg-primary/20 blur-[120px] rounded-full opacity-20 pointer-events-none -z-40 animate-pulse-slow" />
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[400px] bg-primary/20 blur-[120px] rounded-full opacity-20 pointer-events-none -z-40 animate-pulse-slow" style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }} />
 
-      <Sidebar collapsible="icon" className="border-r border-border/50 dark:border-white/5 bg-sidebar/30 backdrop-blur-2xl">
+      <Sidebar collapsible="icon" className="border-r border-border/50 dark:border-white/5 bg-sidebar/30 backdrop-blur-2xl will-change-transform">
         <SidebarHeader className="border-b border-border/50 dark:border-white/5 px-4 py-4 group-data-[collapsible=icon]:px-2 transition-[padding] duration-300 ease-in-out">
           <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:justify-center transition-all duration-300">
             <div
