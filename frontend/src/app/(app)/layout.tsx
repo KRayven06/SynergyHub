@@ -102,7 +102,7 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
             <div
               className="flex items-center gap-2 overflow-hidden transition-all duration-300 cursor-pointer"
               onClick={() => state === 'collapsed' && toggleSidebar()}
-              title={state === 'collapsed' ? "Click to expand sidebar" : "SynergyHub AI"}
+              title={state === 'collapsed' ? "Click to expand sidebar" : "SynergyHub"}
             >
               <Logo className="group-data-[collapsible=icon]:[&_span]:opacity-0 group-data-[collapsible=icon]:[&_span]:w-0 group-data-[collapsible=icon]:[&_span]:hidden transition-all duration-300" />
             </div>

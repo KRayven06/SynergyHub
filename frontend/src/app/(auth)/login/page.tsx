@@ -172,7 +172,7 @@ export default function LoginPage() {
 
         {/* Footer info/legal small text could go here */}
         <p className="text-center text-xs text-muted-foreground/30 mt-8">
-          &copy; {new Date().getFullYear()} SynergyHub AI. All rights reserved.
+          &copy; {new Date().getFullYear()} SynergyHub. All rights reserved.
         </p>
       </div>
     </div>

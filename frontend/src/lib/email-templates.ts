@@ -1,5 +1,5 @@
 
-export const getEmailTemplate = (type: 'welcome' | 'verification' | 'reset-password' | 'project-invite' | 'request-accepted', data: any) => {
+export const getEmailTemplate = (type: 'welcome' | 'verification' | 'reset-password' | 'project-invite' | 'request-accepted' | 'signup-otp', data: any) => {
     const baseStyles = `
         font-family: 'Inter', system-ui, -apple-system, sans-serif;
         line-height: 1.6;
@@ -75,6 +75,18 @@ export const getEmailTemplate = (type: 'welcome' | 'verification' | 'reset-passw
                     <a href="${data.url}" style="${buttonStyles}">Verify Email</a>
                 </div>
                 <p style="font-size: 14px; color: #64748b;">Or copy this link: ${data.url}</p>
+            `;
+            break;
+
+        case 'signup-otp':
+            subject = 'Your SynergyHub Verification Code';
+            content = `
+                <h1 style="font-size: 24px; font-weight: 700; color: #1e293b; margin-bottom: 16px;">Verify your email address</h1>
+                <p>Use the following 6-digit code to complete your sign-up. This code will expire in 5 minutes.</p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <span style="font-size: 32px; font-weight: 800; letter-spacing: 5px; color: #7c3aed; background: #f3f4f6; padding: 15px 30px; border-radius: 10px;">${data.otp}</span>
+                </div>
+                <p style="font-size: 14px; color: #64748b;">If you didn't request this code, please ignore this email.</p>
             `;
             break;
 

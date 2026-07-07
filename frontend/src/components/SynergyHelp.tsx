@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 // import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Sparkles, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -129,7 +129,7 @@ export default function SynergyHelp() {
                         <div className="relative z-10 flex items-center justify-between p-4 border-b border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-black/20">
                             <div className="flex items-center gap-3">
                                 <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-violet-600 flex items-center justify-center shadow-lg shadow-primary/30">
-                                    <Sparkles className="h-5 w-5 text-white" />
+                                    <MessageCircle className="h-5 w-5 text-white" />
                                 </div>
                                 <div>
                                     <h3 className="font-semibold text-slate-900 dark:text-white">SynergyHelp</h3>

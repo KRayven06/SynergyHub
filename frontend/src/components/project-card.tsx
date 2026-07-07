@@ -7,7 +7,7 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, Sparkles, Clock } from "lucide-react";
+import { Users, Clock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { GlassCard } from "@/components/ui/glass-card";
 
@@ -55,7 +55,7 @@ export function ProjectCard({ project, isCreator = false }: { project: any; isCr
                         </div>
 
                         <div className="flex flex-wrap gap-2 text-[10px] uppercase font-bold tracking-wider text-muted-foreground pt-1.5">
-                            {type && <span className="flex items-center gap-1 bg-secondary/50 dark:bg-white/5 px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5"><Sparkles className="h-3 w-3 text-primary/70" /> {type}</span>}
+                            {type && <span className="flex items-center gap-1 bg-secondary/50 dark:bg-white/5 px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5">{type}</span>}
                             {commitment && <span className="flex items-center gap-1 bg-secondary/50 dark:bg-white/5 px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5"><Clock className="h-3 w-3" /> {commitment}</span>}
                         </div>
                     </div>

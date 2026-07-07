@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Users, PlusCircle, FolderKanban, Sparkles, FolderOpen } from "lucide-react";
+import { Users, PlusCircle, FolderKanban, Briefcase, FolderOpen } from "lucide-react";
 import { ProjectCard } from "@/components/project-card";
 import { GlassCard } from "@/components/ui/glass-card";
 
@@ -35,7 +35,7 @@ export default function MyProjectsClient({ createdProjects, joinedProjects, user
             <section className="space-y-6">
                 <div className="flex items-center gap-3">
                     <div className="h-10 w-10 number-lg bg-yellow-500/10 rounded-xl flex items-center justify-center border border-yellow-500/20">
-                        <Sparkles className="h-5 w-5 text-yellow-500" />
+                        <Briefcase className="h-5 w-5 text-yellow-500" />
                     </div>
                     <h2 className="font-headline text-2xl font-semibold">Created by Me</h2>
                 </div>

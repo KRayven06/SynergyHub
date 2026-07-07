@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { X, PlusCircle, Loader2, Sparkles, Rocket, ChevronDown } from 'lucide-react';
+import { X, PlusCircle, Loader2, Rocket, ChevronDown } from 'lucide-react';
 import { toast } from "sonner";
 import { useRouter } from 'next/navigation';
 
@@ -279,7 +279,7 @@ export default function CreateProjectPage() {
                                         disabled={fetchingRepo || !repoLink}
                                         className="h-10 shrink-0 border-primary/20 hover:border-primary/50 text-foreground shadow-sm group hover:bg-primary/5"
                                     >
-                                        {fetchingRepo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2 text-primary group-hover:text-primary transition-colors" />}
+                                        {fetchingRepo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4 mr-2 text-primary group-hover:text-primary transition-colors" />}
                                         {fetchingRepo ? "Fetching..." : "Auto-fill"}
                                     </Button>
                                 </div>

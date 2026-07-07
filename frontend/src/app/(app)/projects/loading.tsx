@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/ui/glass-card";
-import { Sparkles, Users } from "lucide-react";
+import { Layout, Users } from "lucide-react";
 
 export default function ProjectsLoading() {
     return (
@@ -18,7 +18,7 @@ export default function ProjectsLoading() {
             <section className="space-y-6">
                 <div className="flex items-center gap-3">
                     <div className="h-10 w-10 bg-secondary/50 rounded-xl flex items-center justify-center">
-                        <Sparkles className="h-5 w-5 opacity-50" />
+                        <Layout className="h-5 w-5 opacity-50" />
                     </div>
                     <Skeleton className="h-8 w-40 rounded-lg" />
                 </div>

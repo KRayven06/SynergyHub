@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Loader2, BrainCircuit, Send, Clock, CheckCircle, XCircle, Inbox, Check, X, Layout, Grid3x3, List, RefreshCcw, Sparkles } from 'lucide-react';
+import { Loader2, BrainCircuit, Send, Clock, CheckCircle, XCircle, Inbox, Check, X, Layout, Grid3x3, List, RefreshCcw, Plus } from 'lucide-react';
 import { toast } from "sonner";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { ProjectCardSkeleton } from "@/components/dashboard/project-card-skeleton";
@@ -118,7 +118,7 @@ export default function DashboardClient({
                     <p className="text-muted-foreground mt-1 text-lg">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, <span className="text-foreground font-medium">{user.name?.split(' ')[0] || 'User'}</span>.</p>
                 </div>
                 <Button asChild className="h-11 px-6 bg-primary hover:bg-primary/90 shadow-[0_0_20px_-5px_var(--primary)] transition-all rounded-xl">
-                    <Link href="/projects/new"><Sparkles className="mr-2 h-4 w-4" /> Post New Project</Link>
+                    <Link href="/projects/new"><Plus className="mr-2 h-4 w-4" /> Post New Project</Link>
                 </Button>
             </div>
 

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ExternalLink, Award, Book, Link as LinkIcon, AlertTriangle, User, Briefcase, Clock, Sparkles, Loader2 } from 'lucide-react';
+import { ExternalLink, Award, Book, Link as LinkIcon, AlertTriangle, User, Briefcase, Clock, Loader2 } from 'lucide-react';
 import { demoUser, mockJoinRequests } from '@/lib/data';
 import Link from 'next/link';
 
@@ -18,7 +18,7 @@ const NoMatchSuggestions = () => {
         <Card className="border-dashed">
             <CardHeader>
                 <CardTitle className="font-headline flex items-center gap-2">
-                    <Sparkles className="text-primary w-5 h-5"/>
+                    <Briefcase className="text-primary w-5 h-5"/>
                     No Projects Found
                 </CardTitle>
                 <CardDescription>

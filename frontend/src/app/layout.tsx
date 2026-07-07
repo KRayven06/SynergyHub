@@ -19,7 +19,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: 'SynergyHub AI',
+  title: 'SynergyHub',
   description: 'AI-powered team and project collaboration platform.',
 };
 

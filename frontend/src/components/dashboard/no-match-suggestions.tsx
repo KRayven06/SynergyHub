@@ -3,14 +3,14 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Sparkles, Zap } from 'lucide-react';
+import { Lightbulb, Zap } from 'lucide-react';
 import { GlassCard } from '@/components/ui/glass-card';
 
 export function NoMatchSuggestions() {
     return (
         <GlassCard className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2 border-primary/20 bg-primary/5">
             <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 text-primary shadow-[0_0_20px_-5px_var(--primary)] animate-pulse-slow">
-                <Sparkles className="w-8 h-8" />
+                <Lightbulb className="w-8 h-8" />
             </div>
             <h3 className="font-headline text-xl font-bold mb-2">No Projects Found</h3>
             <p className="text-muted-foreground text-sm max-w-sm mb-8 leading-relaxed">

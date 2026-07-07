@@ -27,7 +27,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 interface SendEmailOptions {
     to: string;
-    type?: 'welcome' | 'verification' | 'reset-password' | 'project-invite' | 'request-accepted' | 'custom';
+    type?: 'welcome' | 'verification' | 'reset-password' | 'project-invite' | 'request-accepted' | 'signup-otp' | 'custom';
     subject?: string; // Optional if type is provided
     data?: any;       // Data for templates
     html?: string;    // Custom HTML override

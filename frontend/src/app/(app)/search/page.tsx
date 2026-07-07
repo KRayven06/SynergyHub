@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Search, Loader2, UserPlus, MapPin, Briefcase, Sparkles, Zap, Brain, FolderKanban } from "lucide-react";
+import { Search, Loader2, UserPlus, MapPin, Briefcase, Zap, Brain, FolderKanban } from "lucide-react";
 import Link from "next/link";
 // import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"; // WAIT, I don't want to replace tabs import. I want to remove line 12.
 // Line 12 is: // import { motion, AnimatePresence } from "framer-motion";
@@ -110,7 +110,7 @@ export default function SearchProfilesPage() {
                         <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="basic">Basic Search</TabsTrigger>
                             <TabsTrigger value="projects"><FolderKanban className="w-3 h-3 mr-2" /> Projects</TabsTrigger>
-                            <TabsTrigger value="smart" className="text-primary"><Sparkles className="w-3 h-3 mr-2" /> AI Smart Match</TabsTrigger>
+                            <TabsTrigger value="smart" className="text-primary"><Brain className="w-3 h-3 mr-2" /> AI Smart Match</TabsTrigger>
                         </TabsList>
                     </Tabs>
                 </div>

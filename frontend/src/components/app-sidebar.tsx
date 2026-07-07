@@ -8,7 +8,7 @@ import {
   Settings,
   Search,
   LogOut,
-  Sparkles,
+  Hexagon,
   Users,
   MessageSquare
 } from "lucide-react"
@@ -93,9 +93,9 @@ export function AppSidebar() {
       <SidebarHeader className="gap-4 py-4">
         <div className="flex items-center gap-2 px-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" />
+            <Hexagon className="h-4 w-4" />
           </div>
-          <span className="font-bold text-lg">SynergyHub AI</span>
+          <span className="font-bold text-lg">SynergyHub</span>
         </div>
 
         <div className="relative px-2">

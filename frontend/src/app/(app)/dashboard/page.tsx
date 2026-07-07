@@ -16,7 +16,7 @@ export default async function DashboardPage() {
     const session = await getServerSession(authOptions);
 
     if (!session || !session.user) {
-        redirect("/auth/signin");
+        redirect("/login");
     }
 
     // @ts-ignore

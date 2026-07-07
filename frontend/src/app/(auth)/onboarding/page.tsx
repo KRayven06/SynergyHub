@@ -9,13 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Plus, X, Github, Linkedin, Globe, Sparkles } from "lucide-react";
+import { Loader2, Plus, X, Github, Linkedin, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from '@/components/logo';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -87,6 +87,9 @@ export default function OnboardingPage() {
           name: session?.user?.name || "User"
         };
         localStorage.setItem("user", JSON.stringify(manualUpdate));
+
+        // Force NextAuth to refresh the JWT token from the newly updated database!
+        await update();
 
         toast.success("Profile Setup Complete! 🎉", {
           description: "Welcome to your new workspace."
@@ -202,7 +205,7 @@ export default function OnboardingPage() {
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizing...
                 </>
               ) : (
-                <>Complete Setup <Sparkles className="ml-2 w-4 h-4" /></>
+                <>Complete Setup</>
               )}
             </Button>
           </CardFooter>

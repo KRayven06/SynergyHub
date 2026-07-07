@@ -17,7 +17,7 @@ import {
     Send, Users, MessageSquare, Layout, Loader2,
     Plus, MoreVertical, Flag, User as UserIcon,
     Trash2, Calendar as CalendarIcon, Tag, CheckCheck,
-    Reply, Edit2, X, Code, FileUp, Image as ImageIcon, Github, Sparkles, ChevronDown,
+    Reply, Edit2, X, Code, FileUp, Image as ImageIcon, Github, ChevronDown,
     Video, Info // ✅ Imported Info icon
 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
@@ -26,6 +26,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import Link from 'next/link';
 import { useUser } from '@/contexts/UserContext';
+import { useSession } from 'next-auth/react';
 
 // --- TYPES ---
 type Task = {
@@ -58,6 +59,7 @@ export default function CollaboratePage() {
 
     const [project, setProject] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const { data: session, status } = useSession();
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [role, setRole] = useState<'owner' | 'member' | 'guest' | 'pending'>('guest');
     const [incomingRequests, setIncomingRequests] = useState<any[]>([]);
@@ -79,11 +81,15 @@ export default function CollaboratePage() {
     const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
 
     useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (!storedUser) { router.push("/login"); return; }
-        const user = JSON.parse(storedUser);
+        if (status === "loading") return;
+        if (status === "unauthenticated" || !session?.user) {
+            router.push("/login");
+            return;
+        }
+
+        const user = session.user;
         setCurrentUser(user);
-        const userId = user.id || user._id;
+        const userId = (user as any).id || (user as any)._id;
 
         const initData = async () => {
             try {
@@ -113,7 +119,7 @@ export default function CollaboratePage() {
             } catch (error) { console.error(error); } finally { setLoading(false); }
         };
         initData();
-    }, [params.id, router]);
+    }, [params.id, router, status, session]);
 
     const checkMyRequestStatus = async (userId: string, projectId: string) => {
         try {

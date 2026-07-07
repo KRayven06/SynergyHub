@@ -52,32 +52,6 @@ export function MetricCard({ title, value, subtext, icon: Icon, color, className
                         <p className="text-xs text-muted-foreground mt-1.5 font-medium">{subtext}</p>
                     </div>
 
-                    {/* Decorative Graph/Sparkline representation */}
-                    {!isLoading && color && (
-                        <div className="h-12 w-28 opacity-60 rounded-lg overflow-hidden relative group-hover:opacity-100 transition-opacity">
-                            <div
-                                className="absolute inset-x-0 bottom-0 top-0 opacity-20"
-                                style={{ background: `linear-gradient(to top, ${color}, transparent)` }}
-                            />
-                            <div
-                                className="absolute inset-0"
-                                style={{
-                                    background: `linear-gradient(90deg, transparent 0%, ${color}40 50%, transparent 100%)`,
-                                    animation: 'shimmer 2.5s infinite linear'
-                                }}
-                            />
-                            {/* Fake bars */}
-                            <div className="flex items-end justify-between h-full px-1 pb-1 gap-1">
-                                {[40, 70, 50, 90, 60, 80].map((h, i) => (
-                                    <div
-                                        key={i}
-                                        className="w-full rounded-sm opacity-50"
-                                        style={{ height: `${h}%`, backgroundColor: color }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
         </GlassCard>
