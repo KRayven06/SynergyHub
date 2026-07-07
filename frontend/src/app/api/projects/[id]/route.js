@@ -33,3 +33,24 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: "Failed to fetch project" }, { status: 500 });
   }
 }
+
+export async function DELETE(request, { params }) {
+  try {
+    await connectDB();
+    const { id } = await params;
+    
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid Project ID" }, { status: 404 });
+    }
+
+    const project = await Project.findByIdAndDelete(id);
+    if (!project) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ message: "Project deleted successfully" }, { status: 200 });
+  } catch (error) {
+    console.error("Delete Project Error:", error);
+    return NextResponse.json({ error: "Failed to delete project" }, { status: 500 });
+  }
+}

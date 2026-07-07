@@ -18,7 +18,7 @@ import {
     Plus, MoreVertical, Flag, User as UserIcon,
     Trash2, Calendar as CalendarIcon, Tag, CheckCheck,
     Reply, Edit2, X, Code, FileUp, Image as ImageIcon, Github, ChevronDown,
-    Video, Info // ✅ Imported Info icon
+    Video, Info, LogOut, FileText // ✅ Imported new icons
 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from "sonner";
@@ -327,6 +327,40 @@ export default function CollaboratePage() {
         }
     };
 
+    const handleDeleteProject = async () => {
+        if (!confirm("Are you sure you want to delete this project? This action cannot be undone.")) return;
+        try {
+            const res = await fetch(`/api/projects/${project._id}`, { method: "DELETE" });
+            if (res.ok) {
+                toast.success("Project deleted successfully");
+                router.push("/dashboard");
+            } else {
+                toast.error("Failed to delete project");
+            }
+        } catch (e) {
+            toast.error("An error occurred while deleting the project");
+        }
+    };
+
+    const handleLeaveProject = async () => {
+        if (!confirm("Are you sure you want to leave this project?")) return;
+        try {
+            const res = await fetch(`/api/projects/${project._id}/leave`, { 
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: currentUser.id || currentUser._id }) 
+            });
+            if (res.ok) {
+                toast.success("You have left the project");
+                router.push("/dashboard");
+            } else {
+                toast.error("Failed to leave project");
+            }
+        } catch (e) {
+            toast.error("An error occurred while leaving the project");
+        }
+    };
+
     if (loading) return <div className="flex h-screen items-center justify-center gap-2 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin text-primary" /> <span className="text-lg font-medium">Loading Workspace...</span></div>;
     if (!project) return <div className="p-20 text-center text-muted-foreground">Project not found</div>;
     const isAccessGranted = role === 'owner' || role === 'member';
@@ -346,12 +380,14 @@ export default function CollaboratePage() {
                     {columnTasks.map(task => {
                         const colorClass = task.color === 'red' ? 'border-l-red-500' : task.color === 'green' ? 'border-l-green-500' : task.color === 'yellow' ? 'border-l-yellow-500' : task.color === 'purple' ? 'border-l-purple-500' : 'border-l-blue-500';
                         return (
-                            <div key={task._id} draggable onDragStart={(e) => handleDragStart(e, task._id)} onClick={() => { setActiveTask(task); setIsSheetOpen(true); }} className={cn("bg-card/90 p-3.5 rounded-lg border border-border/50 shadow-sm cursor-grab hover:shadow-lg hover:border-primary/30 transition-all active:cursor-grabbing active:scale-[0.98] group border-l-4", colorClass)}>
-                                <div className="flex justify-between items-start mb-2"><span className="text-sm font-medium line-clamp-2 leading-snug">{task.title}</span></div>
+                            <div key={task._id} draggable onDragStart={(e) => handleDragStart(e, task._id)} onClick={() => { setActiveTask(task); setIsSheetOpen(true); }} className={cn("bg-background p-3.5 rounded-lg border border-border/60 shadow-sm cursor-grab hover:shadow-md hover:border-primary/40 transition-all active:cursor-grabbing active:scale-[0.98] group border-l-4", colorClass)}>
+                                <div className="flex justify-between items-start mb-2"><span className="text-sm font-medium line-clamp-2 leading-snug flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> {task.title}</span></div>
                                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                                    {task.priority === 'high' && <Badge variant="destructive" className="text-[10px] h-5 px-1.5 rounded-md">High</Badge>}
-                                    {task.dueDate && (<Badge variant="outline" className="text-[10px] h-5 px-1.5 rounded-md flex items-center gap-1 text-muted-foreground bg-background/50"><CalendarIcon className="w-3 h-3" />{format(new Date(task.dueDate), "MMM d")}</Badge>)}
-                                    {task.assignedTo && (<div className="ml-auto"><Avatar className="h-5 w-5 border-2 border-background ring-1 ring-border"><AvatarFallback className="text-[9px] bg-primary text-primary-foreground">{task.assignedTo.name?.charAt(0)}</AvatarFallback></Avatar></div>)}
+                                    {task.priority === 'high' && <Badge variant="outline" className="text-[10px] h-5 px-1.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20 font-semibold">High</Badge>}
+                                    {task.priority === 'medium' && <Badge variant="outline" className="text-[10px] h-5 px-1.5 rounded-md bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20 font-semibold">Medium</Badge>}
+                                    {task.priority === 'low' && <Badge variant="outline" className="text-[10px] h-5 px-1.5 rounded-md bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 font-semibold">Low</Badge>}
+                                    {task.dueDate && (<Badge variant="outline" className="text-[10px] h-5 px-1.5 rounded-md flex items-center gap-1 text-muted-foreground bg-secondary/30"><CalendarIcon className="w-3 h-3" />{format(new Date(task.dueDate), "MMM d")}</Badge>)}
+                                    {task.assignedTo && (<div className="ml-auto"><Avatar className="h-5 w-5 border-2 border-background ring-1 ring-border"><AvatarFallback className="text-[9px] bg-primary/10 text-primary">{task.assignedTo.name?.charAt(0)}</AvatarFallback></Avatar></div>)}
                                 </div>
                             </div>
                         )
@@ -388,9 +424,19 @@ export default function CollaboratePage() {
                         {isAccessGranted ? "Workspace Active" : "Public Overview"}
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
-                    {role === 'owner' && <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 py-1.5 px-3">Owner</Badge>}
-                    {role === 'member' && <Badge variant="secondary" className="py-1.5 px-3">Team Member</Badge>}
+                <div className="flex flex-wrap items-center gap-3">
+                    {role === 'owner' && (
+                        <>
+                            <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 py-1.5 px-3">Owner</Badge>
+                            <Button variant="outline" size="sm" onClick={handleDeleteProject} className="text-destructive border-destructive/20 hover:bg-destructive/10"><Trash2 className="w-4 h-4 mr-2" /> Delete Project</Button>
+                        </>
+                    )}
+                    {role === 'member' && (
+                        <>
+                            <Badge variant="secondary" className="py-1.5 px-3">Team Member</Badge>
+                            <Button variant="outline" size="sm" onClick={handleLeaveProject} className="text-destructive border-destructive/20 hover:bg-destructive/10"><LogOut className="w-4 h-4 mr-2" /> Leave Project</Button>
+                        </>
+                    )}
                     {role === 'pending' && <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20 py-1.5 px-3"><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Request Pending</Badge>}
                     {role === 'guest' && <Button onClick={handleJoin} className="bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90">Join Project</Button>}
                 </div>
