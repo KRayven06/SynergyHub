@@ -10,11 +10,7 @@ export function SiteHeader() {
         <Link href="/">
           <Logo />
         </Link>
-        <nav className="hidden md:flex items-center gap-6">
-          <Link href="#features" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Features</Link>
-          <Link href="#how-it-works" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">How it works</Link>
-          <Link href="#testimonials" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Testimonials</Link>
-        </nav>
+
         <div className="flex items-center gap-4">
           <ModeToggle />
           <Button variant="ghost" asChild>

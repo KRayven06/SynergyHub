@@ -162,17 +162,17 @@ export default function DashboardClient({
                                     <div className="p-6 flex-1 flex flex-col">
                                         <div className="flex justify-between items-start gap-4 mb-3">
                                             <h3 className="font-headline text-xl font-bold line-clamp-1 group-hover:text-primary transition-colors">{project.title}</h3>
-                                            <Badge variant="outline" className="shrink-0 border-border/40 dark:border-white/10 bg-secondary/50 dark:bg-black/20 backdrop-blur-md">{project.techStack?.[0] || "Tech"}</Badge>
+                                            <Badge variant="outline" className="shrink-0 border-primary/20 bg-primary/10 backdrop-blur-md text-primary">{project.techStack?.[0] || "Tech"}</Badge>
                                         </div>
                                         <div className="text-xs text-muted-foreground mb-4">by <span className="font-medium text-foreground">{project.owner?.name || "Unknown"}</span></div>
                                         <p className="text-sm text-muted-foreground line-clamp-3 mb-6 leading-relaxed flex-grow">{getShortDescription(project.description)}</p>
                                         <div className="flex flex-wrap gap-1.5 mb-6">
                                             {project.techStack?.slice(0, 3).map((t: any, i: number) => (
-                                                <Badge key={i} variant="secondary" className="text-xs font-normal bg-secondary/50 dark:bg-white/5 border border-border/50 dark:border-white/5 text-muted-foreground hover:text-foreground transition-colors">{t}</Badge>
+                                                <Badge key={i} variant="secondary" className="text-xs font-normal bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-colors">{t}</Badge>
                                             ))}
-                                            {(project.techStack?.length || 0) > 3 && <Badge variant="secondary" className="text-xs font-normal bg-secondary/50 dark:bg-white/5">+ {project.techStack.length - 3}</Badge>}
+                                            {(project.techStack?.length || 0) > 3 && <Badge variant="secondary" className="text-xs font-normal bg-primary/10 text-primary border border-primary/20">+ {project.techStack.length - 3}</Badge>}
                                         </div>
-                                        <Button className="w-full bg-secondary/80 dark:bg-white/10 hover:bg-primary hover:text-white border border-border/50 dark:border-white/10 transition-all font-medium rounded-xl h-10" asChild>
+                                        <Button className="w-full bg-primary/10 text-primary hover:bg-primary hover:text-white border border-primary/20 transition-all font-medium rounded-xl h-10 shadow-sm dark:shadow-none" asChild>
                                             <Link href={`/projects/${project._id}/collaborate`}>View Project</Link>
                                         </Button>
                                     </div>

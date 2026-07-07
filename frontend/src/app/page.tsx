@@ -1,36 +1,55 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
-import { Check, Users, Zap, BrainCircuit, ArrowRight, Star, Shield, Rocket, Globe } from 'lucide-react';
+import { Check, Users, Zap, BrainCircuit, ArrowRight, Star, Shield, Rocket, Globe, Code, Layers, Layout, ChevronRight } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { useRef } from 'react';
 
-const heroImage = PlaceHolderImages.find((img) => img.id === 'hero');
 const avatar1 = PlaceHolderImages.find((img) => img.id === 'avatar1')?.imageUrl || '';
 const avatar2 = PlaceHolderImages.find((img) => img.id === 'avatar2')?.imageUrl || '';
 const avatar3 = PlaceHolderImages.find((img) => img.id === 'avatar3')?.imageUrl || '';
 
 export default function Home() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end end"]
+  });
+
   const features = [
     {
       title: 'AI-Powered Matching',
-      description: 'Our smart algorithm connects you with the right projects and people based on your skills, interests, and learning goals.',
-      icon: <BrainCircuit className="h-6 w-6 text-primary" />,
+      description: 'Our smart algorithm connects you with the right projects and people based on your skills, interests, and learning goals. Stop guessing and start building.',
+      icon: <BrainCircuit className="h-8 w-8 text-primary" />,
+      colSpan: 'md:col-span-2',
+      image: <div className="absolute right-0 bottom-0 opacity-20 pointer-events-none"><BrainCircuit className="w-64 h-64 -mb-16 -mr-16" /></div>
     },
     {
       title: 'Collaborative Workspaces',
       description: 'Each project gets a dedicated space with real-time chat, tasks, and file sharing to keep your team synced.',
-      icon: <Users className="h-6 w-6 text-primary" />,
+      icon: <Users className="h-8 w-8 text-primary" />,
+      colSpan: 'md:col-span-1',
     },
     {
       title: 'Skill Verification',
       description: 'Validate your expertise through peer reviews and project completions. Build a portfolio that stands out.',
-      icon: <Shield className="h-6 w-6 text-primary" />,
+      icon: <Shield className="h-8 w-8 text-primary" />,
+      colSpan: 'md:col-span-1',
     },
+    {
+      title: 'Lightning Fast Workflows',
+      description: 'From idea to execution in minutes. SynergyHub removes the friction of team building so you can focus on code.',
+      icon: <Zap className="h-8 w-8 text-primary" />,
+      colSpan: 'md:col-span-2',
+    }
   ];
 
   const testimonials = [
@@ -55,182 +74,282 @@ export default function Home() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background selection:bg-primary/20">
+    <div className="flex min-h-screen flex-col bg-background selection:bg-primary/20" ref={containerRef}>
       <SiteHeader />
-      <main className="flex-1">
+      <main className="flex-1 overflow-hidden">
 
-        {/* Hero Section */}
-        <section className="relative w-full py-20 md:py-32 lg:py-40 overflow-hidden border-b border-border/40">
-          {/* Background Gradients */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[100px] rounded-full opacity-50 pointer-events-none" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
-
-          <div className="container relative mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center px-4 md:px-6 z-10">
-            <div className="space-y-8 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border/50 bg-muted/50 px-3 py-1 text-sm text-muted-foreground backdrop-blur-sm">
-                <Badge variant="secondary" className="rounded-full px-2 py-0.5 text-[10px] font-bold">NEW</Badge>
-                <span className="text-xs font-medium">Smart AI Recommendations</span>
-              </div>
-              <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-5xl lg:text-7xl leading-[1.1]">
-                Build Faster with the <span className="text-primary">Perfect Team.</span>
+        {/* HERO SECTION */}
+        <section className="relative w-full min-h-[90vh] flex items-center pt-20 pb-32 overflow-hidden border-b border-border">
+          {/* Animated Background Gradients */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/20 blur-[120px] rounded-full pointer-events-none opacity-50" />
+          <div className="absolute inset-0 opacity-20 pointer-events-none"></div>
+          
+          <div className="container relative mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center px-4 md:px-8 z-10">
+            {/* Left Content */}
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="space-y-10 text-center lg:text-left"
+            >
+              
+              <h1 className="font-headline text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-8xl leading-[1.05]">
+                Build Faster with the <span className="bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">Perfect Team.</span>
               </h1>
-              <p className="max-w-xl mx-auto lg:mx-0 text-muted-foreground text-lg md:text-xl leading-relaxed">
+              
+              <p className="max-w-xl mx-auto lg:mx-0 text-muted-foreground text-lg md:text-2xl leading-relaxed font-light">
                 SynergyHub connects skilled developers with innovative projects. Stop searching and start building the future together.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <Button asChild size="lg" className="h-12 px-8 text-base shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all hover:scale-105">
-                  <Link href="/signup">Start Building Free <Rocket className="ml-2 h-4 w-4" /></Link>
+              
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="flex flex-col sm:flex-row gap-5 justify-center lg:justify-start"
+              >
+                <Button asChild size="lg" className="h-14 px-8 text-lg rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-2xl shadow-primary/40 transition-all hover:scale-105 border border-primary-foreground/10">
+                  <Link href="/signup">Get Started Free <ArrowRight className="ml-2 h-5 w-5" /></Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="h-12 px-8 text-base bg-background/50 backdrop-blur-sm hover:bg-muted/50">
-                  <Link href="#how-it-works">How it Works</Link>
+                <Button asChild size="lg" variant="outline" className="h-14 px-8 text-lg rounded-xl border-border bg-background/50 backdrop-blur-md hover:bg-accent transition-all hover:scale-105 text-foreground shadow-sm">
+                  <Link href="#features">Explore Platform</Link>
                 </Button>
-              </div>
-              <div className="flex items-center justify-center lg:justify-start gap-4 text-sm text-muted-foreground pt-4">
+              </motion.div>
+
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8 }}
+                className="flex items-center justify-center lg:justify-start gap-4 text-sm text-muted-foreground pt-4"
+              >
                 <div className="flex -space-x-3">
                   {[avatar1, avatar2, avatar3].map((src, i) => (
-                    <Avatar key={i} className="border-2 border-background w-8 h-8"><AvatarImage src={src} /><AvatarFallback>U</AvatarFallback></Avatar>
+                    <Avatar key={i} className="border-2 border-background w-10 h-10 shadow-lg"><AvatarImage src={src} /><AvatarFallback>U</AvatarFallback></Avatar>
                   ))}
                 </div>
-                <p>Joined by 1,000+ creators</p>
-              </div>
-            </div>
+                <div className="flex flex-col items-start">
+                  <div className="flex gap-1 text-yellow-500">
+                    {[1,2,3,4,5].map(s => <Star key={s} className="w-3 h-3 fill-current" />)}
+                  </div>
+                  <p className="font-medium text-foreground">Loved by 10,000+ creators</p>
+                </div>
+              </motion.div>
+            </motion.div>
 
-            <div className="flex justify-center lg:justify-end relative">
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-purple-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-                {heroImage && (
-                  <Image
-                    src={heroImage.imageUrl}
-                    alt={heroImage.description}
-                    width={600}
-                    height={400}
-                    className="relative rounded-xl shadow-2xl border border-border/50 bg-background/50 backdrop-blur-xl"
-                    priority
-                  />
-                )}
-              </div>
-            </div>
+            {/* Right Interactive Mockup */}
+            <motion.div 
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 1, ease: "easeOut", delay: 0.3 }}
+              className="relative hidden lg:flex justify-end items-center h-[600px] perspective-1000"
+            >
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-purple-600/20 blur-3xl rounded-full" />
+              
+              {/* Floating UI Elements */}
+              <motion.div 
+                animate={{ y: [-10, 10, -10], rotateY: [-5, 5, -5] }}
+                transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
+                className="relative w-[500px] h-[400px] bg-background/80 dark:bg-card/40 backdrop-blur-2xl border border-black/10 dark:border-white/10 rounded-2xl shadow-2xl p-6 flex flex-col gap-4 transform rotate-y-[-10deg] rotate-x-[5deg]"
+              >
+                {/* Header Mock */}
+                <div className="flex justify-between items-center pb-4 border-b border-black/5 dark:border-white/5">
+                  <div className="flex gap-2">
+                    <div className="w-3 h-3 rounded-full bg-red-500/80" />
+                    <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
+                    <div className="w-3 h-3 rounded-full bg-green-500/80" />
+                  </div>
+                  <Badge variant="outline" className="border-primary/50 text-primary bg-primary/10">98% Match</Badge>
+                </div>
+                {/* Content Mock */}
+                <div className="flex-1 space-y-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-purple-600 p-0.5"><div className="w-full h-full bg-background rounded-full flex items-center justify-center"><Users className="w-5 h-5 text-primary" /></div></div>
+                    <div>
+                      <div className="w-32 h-4 rounded bg-black/10 dark:bg-white/10 mb-2"></div>
+                      <div className="w-24 h-3 rounded bg-black/5 dark:bg-white/5"></div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 pt-4">
+                    <div className="h-24 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 flex flex-col justify-center items-center">
+                      <Code className="w-6 h-6 text-muted-foreground mb-2" />
+                      <div className="w-16 h-2 rounded bg-black/10 dark:bg-white/10"></div>
+                    </div>
+                    <div className="h-24 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 flex flex-col justify-center items-center">
+                      <Layout className="w-6 h-6 text-muted-foreground mb-2" />
+                      <div className="w-16 h-2 rounded bg-black/10 dark:bg-white/10"></div>
+                    </div>
+                  </div>
+                  <div className="h-16 rounded-xl bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 mt-4 flex items-center px-4">
+                     <span className="text-primary text-sm font-semibold flex items-center gap-2"><Check className="w-4 h-4"/> Connect with Alice</span>
+                  </div>
+                </div>
+              </motion.div>
+              
+              <motion.div 
+                animate={{ y: [10, -10, 10] }}
+                transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 1 }}
+                className="absolute -bottom-10 -left-10 w-64 h-32 bg-background/90 dark:bg-card/60 backdrop-blur-xl border border-black/10 dark:border-white/10 rounded-xl shadow-2xl p-4 flex items-center gap-4"
+              >
+                 <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center"><Zap className="w-6 h-6 text-green-500" /></div>
+                 <div>
+                    <p className="font-bold text-sm text-foreground">Project Launched!</p>
+                    <p className="text-xs text-muted-foreground">Team formation complete in 2 hours</p>
+                 </div>
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 
-        {/* Features Section */}
-        <section id="features" className="w-full py-24 bg-muted/30">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="text-center space-y-4 mb-16">
-              <div className="inline-block text-primary font-bold tracking-wider uppercase text-xs mb-2">Features</div>
-              <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">
-                Everything you need to collaborate
+        {/* BENTO GRID FEATURES SECTION */}
+        <section id="features" className="w-full py-32 relative bg-secondary/30">
+          <div className="container mx-auto px-4 md:px-8">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              className="text-center space-y-4 mb-20"
+            >
+              <h2 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl">
+                A Workflow that <span className="text-primary italic">Actually Works.</span>
               </h2>
-              <p className="mt-4 max-w-2xl mx-auto text-muted-foreground text-lg">
-                We provide the tools to make team formation and project management seamless.
+              <p className="max-w-2xl mx-auto text-muted-foreground text-xl">
+                We replaced outdated networking with intelligent tools built for modern teams.
               </p>
-            </div>
-            <div className="grid gap-8 md:grid-cols-3">
+            </motion.div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[minmax(250px,auto)]">
               {features.map((feature, i) => (
-                <Card key={i} className="border-border/50 bg-background/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-lg transition-all duration-300 group">
-                  <CardContent className="flex flex-col items-start p-8 space-y-4">
-                    <div className="p-3 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ delay: i * 0.1 }}
+                  className={`group relative overflow-hidden rounded-3xl border border-black/5 dark:border-white/10 bg-background/50 dark:bg-white/5 backdrop-blur-md shadow-sm dark:shadow-none hover:bg-background/80 dark:hover:bg-white/10 transition-colors duration-500 p-8 flex flex-col justify-between ${feature.colSpan}`}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  {feature.image}
+                  
+                  <div className="relative z-10 space-y-6">
+                    <div className="w-14 h-14 rounded-2xl bg-black/5 dark:bg-white/10 flex items-center justify-center border border-black/5 dark:border-white/5 shadow-inner">
                       {feature.icon}
                     </div>
-                    <h3 className="font-headline text-xl font-bold">{feature.title}</h3>
-                    <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* How it Works Section */}
-        <section id="how-it-works" className="w-full py-24 relative overflow-hidden">
-          <div className="absolute inset-0 bg-secondary/30 -skew-y-3 transform scale-110 pointer-events-none" />
-
-          <div className="container relative mx-auto px-4 md:px-6 text-center">
-            <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl mb-16">
-              From Idea to MVP in 3 Steps
-            </h2>
-            <div className="grid md:grid-cols-3 gap-12 relative">
-              {/* Connecting Line (Desktop) */}
-              <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-gradient-to-r from-transparent via-primary/30 to-transparent -z-10" />
-
-              <div className="flex flex-col items-center gap-4 relative">
-                <div className="flex items-center justify-center w-24 h-24 rounded-full bg-background border-4 border-secondary shadow-xl z-10 mb-4">
-                  <span className="text-4xl font-bold text-primary">1</span>
-                </div>
-                <h3 className="font-headline text-xl font-bold">Create Profile</h3>
-                <p className="text-muted-foreground max-w-xs leading-relaxed">Showcase your skills, experience, and the type of projects you're interested in.</p>
-              </div>
-
-              <div className="flex flex-col items-center gap-4 relative">
-                <div className="flex items-center justify-center w-24 h-24 rounded-full bg-background border-4 border-secondary shadow-xl z-10 mb-4">
-                  <span className="text-4xl font-bold text-primary">2</span>
-                </div>
-                <h3 className="font-headline text-xl font-bold">Get Matched</h3>
-                <p className="text-muted-foreground max-w-xs leading-relaxed">Our AI analyzes your profile to suggest the perfect teammates and opportunities.</p>
-              </div>
-
-              <div className="flex flex-col items-center gap-4 relative">
-                <div className="flex items-center justify-center w-24 h-24 rounded-full bg-background border-4 border-secondary shadow-xl z-10 mb-4">
-                  <span className="text-4xl font-bold text-primary">3</span>
-                </div>
-                <h3 className="font-headline text-xl font-bold">Start Building</h3>
-                <p className="text-muted-foreground max-w-xs leading-relaxed">Launch your project workspace and collaborate in real-time with your new team.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Testimonials Section */}
-        <section id="testimonials" className="w-full py-24 bg-muted/30">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="text-center mb-16">
-              <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">
-                Community Stories
-              </h2>
-            </div>
-            <div className="grid gap-8 md:grid-cols-3">
-              {testimonials.map((testimonial, i) => (
-                <Card key={i} className="border-border/50 bg-background/50 backdrop-blur-sm p-6 flex flex-col gap-4 hover:-translate-y-1 transition-transform duration-300">
-                  <div className="flex gap-1 text-yellow-500 mb-2">
-                    {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-4 h-4 fill-current" />)}
-                  </div>
-                  <p className="text-muted-foreground italic leading-relaxed">"{testimonial.quote}"</p>
-                  <div className="flex items-center gap-4 mt-auto pt-4 border-t border-border/30">
-                    <Avatar className="h-10 w-10 border border-border">
-                      <AvatarImage src={testimonial.avatar} />
-                      <AvatarFallback>{testimonial.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
                     <div>
-                      <p className="font-bold text-sm">{testimonial.name}</p>
-                      <p className="text-xs text-muted-foreground">{testimonial.role}</p>
+                      <h3 className="font-headline text-2xl font-bold mb-3">{feature.title}</h3>
+                      <p className="text-muted-foreground text-lg leading-relaxed max-w-md">{feature.description}</p>
                     </div>
                   </div>
-                </Card>
+                </motion.div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* CTA Section */}
-        <section className="w-full py-24 relative overflow-hidden">
-          <div className="absolute inset-0 bg-primary/5"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
-
-          <div className="container relative mx-auto text-center px-4 md:px-6">
-            <h2 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl mb-6">
-              Ready to Launch Your Next Big Idea?
-            </h2>
-            <p className="mx-auto max-w-2xl text-muted-foreground text-xl mb-10 leading-relaxed">
-              Join thousands of developers, designers, and innovators building the future on SynergyHub.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild size="lg" className="h-14 px-8 text-lg rounded-full shadow-xl shadow-primary/20 hover:scale-105 transition-transform">
-                <Link href="/signup">Get Started for Free <ArrowRight className="ml-2 h-5 w-5" /></Link>
-              </Button>
+        {/* HOW IT WORKS: VERTICAL TIMELINE */}
+        <section className="w-full py-32 bg-secondary/50 dark:bg-black/40 border-y border-border relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/10 blur-[150px] rounded-full pointer-events-none" />
+          
+          <div className="container mx-auto px-4 md:px-8 max-w-5xl">
+            <div className="mb-20">
+              <Badge variant="outline" className="mb-4 text-primary border-primary/30">Process</Badge>
+              <h2 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl">
+                From Idea to MVP in 3 Steps
+              </h2>
             </div>
-            <p className="mt-8 text-sm text-muted-foreground opacity-70">No credit card required • Free forever for individuals</p>
+
+            <div className="space-y-12 relative">
+              {/* Connecting Line */}
+              <div className="absolute left-[27px] top-[40px] bottom-[40px] w-0.5 bg-gradient-to-b from-primary via-purple-500 to-transparent opacity-30 hidden md:block" />
+
+              {[
+                { step: '01', title: 'Create Your Profile', desc: 'Connect your GitHub, list your tech stack, and let us know what kind of projects excite you.' },
+                { step: '02', title: 'Get Matched instantly', desc: 'Our AI analyzes your skills and pairs you with high-potential projects and complementary teammates.' },
+                { step: '03', title: 'Launch & Collaborate', desc: 'Enter your dedicated workspace, integrate your tools, and start shipping code.' }
+              ].map((item, i) => (
+                <motion.div 
+                  key={i}
+                  initial={{ opacity: 0, x: -30 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-100px" }}
+                  transition={{ delay: i * 0.2 }}
+                  className="relative md:pl-20"
+                >
+                  <div className="hidden md:flex absolute left-0 top-1.5 w-14 h-14 rounded-full bg-background border-2 border-primary shadow-[0_0_15px_rgba(124,92,247,0.3)] items-center justify-center z-10">
+                    <span className="font-bold text-lg text-primary">{item.step}</span>
+                  </div>
+                  <div className="bg-background/80 dark:bg-white/5 border border-border dark:border-white/10 rounded-2xl p-8 hover:bg-background dark:hover:bg-white/10 transition-colors shadow-sm dark:shadow-none">
+                    <h3 className="font-headline text-2xl font-bold mb-2"><span className="text-primary md:hidden mr-2">{item.step}.</span>{item.title}</h3>
+                    <p className="text-muted-foreground text-lg">{item.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </section>
+
+        {/* TESTIMONIALS MASONRY */}
+        <section className="w-full py-32 relative bg-background">
+          <div className="container mx-auto px-4 md:px-8">
+            <div className="text-center mb-20">
+               <h2 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl mb-4">
+                Community Stories
+              </h2>
+              <p className="text-muted-foreground text-xl">Don't just take our word for it.</p>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+              {testimonials.map((t, i) => (
+                <motion.div 
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.15 }}
+                  className={`bg-card dark:bg-white/5 border border-border dark:border-white/10 p-8 rounded-3xl backdrop-blur-sm shadow-md dark:shadow-none ${i === 1 ? 'md:mt-12' : i === 2 ? 'md:mt-24' : ''}`}
+                >
+                  <div className="flex gap-1 text-primary mb-6">
+                    {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-5 h-5 fill-current" />)}
+                  </div>
+                  <p className="text-lg italic leading-relaxed mb-8">"{t.quote}"</p>
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-12 w-12 border-2 border-border">
+                      <AvatarImage src={t.avatar} />
+                      <AvatarFallback>{t.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-bold">{t.name}</p>
+                      <p className="text-sm text-muted-foreground">{t.role}</p>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* MASSIVE CTA */}
+        <section className="w-full py-32 px-4 md:px-8 bg-background">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            className="container mx-auto relative overflow-hidden rounded-[3rem] bg-gradient-to-br from-primary/10 via-primary/5 to-purple-600/10 border border-primary/20"
+          >
+            <div className="absolute inset-0 opacity-20 mix-blend-overlay"></div>
+            <div className="relative z-10 px-6 py-24 md:py-32 text-center flex flex-col items-center">
+              <h2 className="font-headline text-5xl font-extrabold tracking-tight sm:text-6xl mb-6 max-w-3xl text-foreground">
+                Ready to Launch Your Next Big Idea?
+              </h2>
+              <p className="mx-auto max-w-2xl text-muted-foreground text-2xl mb-12 font-light">
+                Join thousands of developers, designers, and innovators building the future on SynergyHub.
+              </p>
+              <Button asChild size="lg" className="h-16 px-10 text-xl rounded-2xl bg-foreground text-background hover:bg-foreground/90 shadow-[0_0_40px_rgba(124,92,247,0.3)] transition-all hover:scale-105">
+                <Link href="/signup">Start Building Free <ChevronRight className="ml-2 h-6 w-6" /></Link>
+              </Button>
+              <p className="mt-8 text-sm text-muted-foreground font-medium uppercase tracking-widest">No credit card required</p>
+            </div>
+          </motion.div>
+        </section>
+
       </main>
       <SiteFooter />
     </div>

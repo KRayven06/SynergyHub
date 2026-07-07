@@ -54,12 +54,12 @@ export function ProjectCard({ project, isCreator = false }: { project: any; isCr
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-2 text-[10px] uppercase font-bold tracking-wider text-muted-foreground pt-1.5">
-                            {type && <span className="flex items-center gap-1 bg-secondary/50 dark:bg-white/5 px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5">{type}</span>}
-                            {commitment && <span className="flex items-center gap-1 bg-secondary/50 dark:bg-white/5 px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5"><Clock className="h-3 w-3" /> {commitment}</span>}
+                        <div className="flex flex-wrap gap-2 text-[10px] uppercase font-bold tracking-wider text-primary pt-1.5">
+                            {type && <span className="flex items-center gap-1 bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">{type}</span>}
+                            {commitment && <span className="flex items-center gap-1 bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20"><Clock className="h-3 w-3" /> {commitment}</span>}
                         </div>
                     </div>
-                    <Badge variant={project.status === "Closed" ? "secondary" : "outline"} className={`shrink-0 border-border/50 dark:border-white/10 ${project.status === 'Open' ? 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20' : 'bg-secondary/50 dark:bg-white/5'}`}>
+                    <Badge variant={project.status === "Closed" ? "secondary" : "outline"} className={`shrink-0 ${project.status === 'Open' ? 'bg-green-500/10 text-green-600 border-green-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
                         {project.status || "Active"}
                     </Badge>
                 </div>
@@ -72,12 +72,12 @@ export function ProjectCard({ project, isCreator = false }: { project: any; isCr
 
                 <div className="flex flex-wrap gap-1.5">
                     {project.techStack?.slice(0, 3).map((tech: string) => (
-                        <Badge key={tech} variant="secondary" className="text-[10px] px-2 py-0.5 h-6 bg-secondary/50 dark:bg-white/5 text-muted-foreground hover:text-foreground border border-border/50 dark:border-white/5 hover:bg-secondary/70 transition-colors">
+                        <Badge key={tech} variant="secondary" className="text-[10px] px-2 py-0.5 h-6 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 transition-colors">
                             {tech}
                         </Badge>
                     ))}
                     {project.techStack?.length > 3 && (
-                        <Badge variant="outline" className="text-[10px] h-6 border-border/50 dark:border-white/10 bg-secondary/30 dark:bg-white/5 text-muted-foreground">+{project.techStack.length - 3}</Badge>
+                        <Badge variant="outline" className="text-[10px] h-6 border-primary/20 bg-primary/10 text-primary">+{project.techStack.length - 3}</Badge>
                     )}
                 </div>
             </CardContent>
@@ -91,7 +91,7 @@ export function ProjectCard({ project, isCreator = false }: { project: any; isCr
                         </div>
                     </div>
 
-                    <Button asChild variant={isCreator ? "default" : "secondary"} className={`w-full ${isCreator ? 'bg-primary hover:bg-primary/90 shadow-[0_0_15px_-5px_var(--primary)] text-white' : 'bg-secondary/80 dark:bg-white/5 hover:bg-white/10 hover:text-foreground border border-border/50 dark:border-white/10'} transition-all h-10 rounded-xl`}>
+                    <Button asChild variant={isCreator ? "default" : "outline"} className={`w-full ${isCreator ? 'bg-primary hover:bg-primary/90 shadow-[0_0_15px_-5px_var(--primary)] text-white' : 'bg-primary/10 text-primary hover:bg-primary hover:text-white border border-primary/20 shadow-sm dark:shadow-none'} transition-all h-10 rounded-xl`}>
                         <Link href={`/projects/${project._id}/collaborate`}>
                             {isCreator ? "Manage Workspace" : "View Project"}
                         </Link>
