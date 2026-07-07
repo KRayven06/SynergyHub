@@ -3,6 +3,8 @@ import RequestModel from "@/models/Request";
 import Project from "@/models/Project";
 import Notification from "@/models/Notification";
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { sendEmail } from "@/lib/mail";
 
 export const dynamic = 'force-dynamic';
@@ -10,11 +12,16 @@ export const dynamic = 'force-dynamic';
 // ✅ 1. POST: Create a new collaboration request
 export async function POST(req: Request) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
         await connectDB();
         const body = await req.json();
 
-        const { projectId, applicantId, userId, ownerId, message } = body;
-        const finalApplicantId = applicantId || userId;
+        const { projectId, ownerId, message } = body;
+        const finalApplicantId = (session.user as any).id || (session.user as any)._id; // Secure override
 
         // Validation
         if (!projectId || !finalApplicantId) {
@@ -82,8 +89,22 @@ export async function POST(req: Request) {
 // ✅ 2. PUT: Accept or Reject a request
 export async function PUT(req: Request) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
         await connectDB();
         const { requestId, status } = await req.json();
+
+        const requestToUpdate = await RequestModel.findById(requestId).populate('project');
+        if (!requestToUpdate) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+        // ✅ SECURITY: Verify the person accepting/rejecting is the project owner
+        const currentUserId = (session.user as any).id || (session.user as any)._id;
+        if (requestToUpdate.project.owner.toString() !== currentUserId.toString()) {
+            return NextResponse.json({ error: "Forbidden: You are not the project owner" }, { status: 403 });
+        }
 
         const updatedRequest = await RequestModel.findByIdAndUpdate(
             requestId,

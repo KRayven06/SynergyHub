@@ -4,6 +4,9 @@ import Project from '@/models/Project';
 import Request from '@/models/Request';
 import User from '@/models/User';
 
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+
 /**
  * Aggregated Dashboard API
  * 
@@ -16,18 +19,16 @@ import User from '@/models/User';
  * - incomingRequests: Requests received for user's projects
  * - myProjects: Projects owned by the user
  */
-export async function POST(req: NextRequest) {
+export async function GET(req: NextRequest) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        
         await connectDB();
 
-        const { userId } = await req.json();
-
-        if (!userId) {
-            return NextResponse.json(
-                { error: 'User ID is required' },
-                { status: 400 }
-            );
-        }
+        const userId = (session.user as any).id || (session.user as any)._id;
 
         // ✅ First get user's project IDs for incoming requests query
         const userProjectIds = await Project.find({ owner: userId })

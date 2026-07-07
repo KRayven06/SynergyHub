@@ -18,7 +18,7 @@ import {
     Plus, MoreVertical, Flag, User as UserIcon,
     Trash2, Calendar as CalendarIcon, Tag, CheckCheck,
     Reply, Edit2, X, Code, FileUp, Image as ImageIcon, Github, ChevronDown,
-    Video, Info, LogOut, FileText // ✅ Imported new icons
+    Video, Info, LogOut, FileText, BrainCircuit, Search // ✅ Imported new icons
 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from "sonner";
@@ -79,6 +79,11 @@ export default function CollaboratePage() {
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [isOverviewOpen, setIsOverviewOpen] = useState(false); // ✅ Overview Sheet State
     const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+
+    // Team Builder States
+    const [searchQuery, setSearchQuery] = useState("");
+    const [matchedUsers, setMatchedUsers] = useState<any[]>([]);
+    const [isSearchingUsers, setIsSearchingUsers] = useState(false);
 
     useEffect(() => {
         if (status === "loading") return;
@@ -327,6 +332,20 @@ export default function CollaboratePage() {
         }
     };
 
+    const handleSearchUsers = async () => {
+        if (!searchQuery.trim()) return;
+        setIsSearchingUsers(true);
+        try {
+            const res = await fetch(`/api/ai/users/match?q=${encodeURIComponent(searchQuery)}&userId=${currentUser.id || currentUser._id}`);
+            const data = await res.json();
+            if (data.users) setMatchedUsers(data.users);
+        } catch (e) {
+            toast.error("Failed to search users");
+        } finally {
+            setIsSearchingUsers(false);
+        }
+    };
+
     const handleDeleteProject = async () => {
         if (!confirm("Are you sure you want to delete this project? This action cannot be undone.")) return;
         try {
@@ -519,7 +538,12 @@ export default function CollaboratePage() {
                             <TabsTrigger value="chat" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><MessageSquare className="w-4 h-4" /> Chat</TabsTrigger>
                             <TabsTrigger value="meet" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><Video className="w-4 h-4" /> Meet</TabsTrigger>
 
-                            {role === 'owner' && <TabsTrigger value="requests" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><Users className="w-4 h-4" /> Requests {incomingRequests.length > 0 && <Badge className="ml-1 h-5 px-1.5">{incomingRequests.length}</Badge>}</TabsTrigger>}
+                            {role === 'owner' && (
+                                <>
+                                    <TabsTrigger value="requests" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><Users className="w-4 h-4" /> Requests {incomingRequests.length > 0 && <Badge className="ml-1 h-5 px-1.5">{incomingRequests.length}</Badge>}</TabsTrigger>
+                                    <TabsTrigger value="team-builder" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 text-muted-foreground hover:text-foreground transition-all gap-2"><BrainCircuit className="w-4 h-4" /> Team Builder</TabsTrigger>
+                                </>
+                            )}
                         </TabsList>
 
                         <TabsContent value="board" className="flex-grow overflow-hidden mt-4 pt-2">
@@ -628,6 +652,66 @@ export default function CollaboratePage() {
                                                     </div>
                                                 </div>
                                             ))}
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>}
+
+                        {role === 'owner' && <TabsContent value="team-builder" className="mt-4 pt-2">
+                            <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm h-full flex flex-col">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2"><BrainCircuit className="w-5 h-5 text-primary" /> AI Team Builder</CardTitle>
+                                    <CardDescription>Search for skills or roles, and our AI will score candidates based on their compatibility with you.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex flex-col gap-6">
+                                    <div className="flex gap-3">
+                                        <div className="relative flex-grow">
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                            <Input placeholder="e.g. Frontend Developer, React, UI/UX..." className="pl-9 h-11" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={(e) => {if(e.key === 'Enter') handleSearchUsers()}} />
+                                        </div>
+                                        <Button className="h-11 px-6 bg-primary hover:bg-primary/90 text-white" onClick={handleSearchUsers} disabled={isSearchingUsers}>
+                                            {isSearchingUsers ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <BrainCircuit className="w-4 h-4 mr-2" />}
+                                            Find Matches
+                                        </Button>
+                                    </div>
+
+                                    {matchedUsers.length > 0 ? (
+                                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                            {matchedUsers.map(u => (
+                                                <div key={u._id} className="flex flex-col p-5 border border-border/50 rounded-xl bg-card hover:border-primary/30 transition-all gap-4 shadow-sm relative overflow-hidden group">
+                                                    {u.compatibilityScore && (
+                                                        <div className="absolute top-0 right-0 bg-primary/10 border-b border-l border-primary/20 text-primary font-bold text-xs px-3 py-1.5 rounded-bl-lg flex items-center gap-1.5">
+                                                            <BrainCircuit className="w-3 h-3" /> {u.compatibilityScore}% Match
+                                                        </div>
+                                                    )}
+                                                    <div className="flex items-start gap-4">
+                                                        <Link href={`/users/${u._id}`}>
+                                                            <Avatar className="h-12 w-12 border-2 border-background ring-2 ring-primary/10 group-hover:scale-105 transition-transform"><AvatarFallback className="bg-primary/10 text-primary">{u.name?.charAt(0)}</AvatarFallback><AvatarImage src={u.avatarUrl} /></Avatar>
+                                                        </Link>
+                                                        <div>
+                                                            <Link href={`/users/${u._id}`} className="hover:underline">
+                                                                <h4 className="font-semibold text-base text-foreground hover:text-primary transition-colors pr-24">{u.name}</h4>
+                                                            </Link>
+                                                            <p className="text-xs text-muted-foreground mt-0.5">{u.jobTitle || "Developer"}</p>
+                                                        </div>
+                                                    </div>
+                                                    {u.matchReasoning && (
+                                                        <div className="text-xs bg-primary/5 border border-primary/10 p-3 rounded-lg text-muted-foreground leading-relaxed">
+                                                            {u.matchReasoning}
+                                                        </div>
+                                                    )}
+                                                    <div className="flex flex-wrap gap-1.5 mt-auto">
+                                                        {u.skills?.slice(0, 3).map((s: string) => <Badge key={s} variant="secondary" className="text-[10px] bg-secondary/50 font-normal">{s}</Badge>)}
+                                                        {(u.skills?.length || 0) > 3 && <Badge variant="secondary" className="text-[10px] bg-secondary/50 font-normal">+{u.skills.length - 3}</Badge>}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-12 text-muted-foreground border-2 border-dashed rounded-xl border-border/50">
+                                            <BrainCircuit className="w-10 h-10 mx-auto mb-3 opacity-20" />
+                                            <p>Search for specific skills to find your perfect teammate.</p>
                                         </div>
                                     )}
                                 </CardContent>

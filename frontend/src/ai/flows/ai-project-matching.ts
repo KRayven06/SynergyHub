@@ -63,6 +63,6 @@ Return ONLY valid JSON.`;
     return parsed;
   } catch (error) {
     console.error('Google AI Error in projectMatchingFlow:', error);
-    throw error;
+    return { recommendations: [] }; // Fallback to prevent crash
   }
 }

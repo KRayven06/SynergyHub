@@ -2,17 +2,20 @@ import connectDB from "@/lib/db";
 import Request from "@/models/Request";
 import Project from "@/models/Project";
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(req) {
+export async function GET(req) {
   try {
-    await connectDB();
-    const { userId } = await req.json();
-
-    if (!userId) {
-      return NextResponse.json({ error: "User ID required" }, { status: 400 });
+    const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    await connectDB();
+    const userId = session.user.id || session.user._id;
 
     // 1. Find all projects owned by this user
     const myProjects = await Project.find({ owner: userId }).select('_id');

@@ -61,16 +61,8 @@ export default function DashboardClient({
         setIsRefreshing(true);
         try {
             const [reqData, incData] = await Promise.all([
-                fetch("/api/requests/user", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ userId: user.id }),
-                }).then(res => res.json()),
-                fetch("/api/requests/owner", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ userId: user.id }),
-                }).then(res => res.json())
+                fetch("/api/requests/user").then(res => res.json()),
+                fetch("/api/requests/owner").then(res => res.json())
             ]);
 
             if (reqData.requests) setMyRequests(reqData.requests);
@@ -162,10 +154,26 @@ export default function DashboardClient({
                                     <div className="p-6 flex-1 flex flex-col">
                                         <div className="flex justify-between items-start gap-4 mb-3">
                                             <h3 className="font-headline text-xl font-bold line-clamp-1 group-hover:text-primary transition-colors">{project.title}</h3>
-                                            <Badge variant="outline" className="shrink-0 border-primary/20 bg-primary/10 backdrop-blur-md text-primary">{project.techStack?.[0] || "Tech"}</Badge>
+                                            {project.matchScore ? (
+                                                <Badge variant="outline" className="shrink-0 border-green-500/30 bg-green-500/10 backdrop-blur-md text-green-600 dark:text-green-400 font-bold">
+                                                    {project.matchScore}% Match
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="outline" className="shrink-0 border-primary/20 bg-primary/10 backdrop-blur-md text-primary">
+                                                    {project.techStack?.[0] || "Tech"}
+                                                </Badge>
+                                            )}
                                         </div>
                                         <div className="text-xs text-muted-foreground mb-4">by <span className="font-medium text-foreground">{project.owner?.name || "Unknown"}</span></div>
-                                        <p className="text-sm text-muted-foreground line-clamp-3 mb-6 leading-relaxed flex-grow">{getShortDescription(project.description)}</p>
+                                        <p className="text-sm text-muted-foreground line-clamp-3 mb-4 leading-relaxed flex-grow">{getShortDescription(project.description)}</p>
+                                        
+                                        {project.matchReasoning && (
+                                            <div className="mb-4 bg-primary/5 border border-primary/10 rounded-lg p-3 text-xs text-muted-foreground">
+                                                <span className="font-semibold text-primary flex items-center gap-1.5 mb-1"><BrainCircuit className="w-3.5 h-3.5" /> AI Insight</span>
+                                                {project.matchReasoning}
+                                            </div>
+                                        )}
+
                                         <div className="flex flex-wrap gap-1.5 mb-6">
                                             {project.techStack?.slice(0, 3).map((t: any, i: number) => (
                                                 <Badge key={i} variant="secondary" className="text-xs font-normal bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-colors">{t}</Badge>

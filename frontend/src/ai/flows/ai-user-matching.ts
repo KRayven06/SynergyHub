@@ -116,6 +116,6 @@ Return ONLY valid JSON matching this exact schema:
             console.error('Error message:', error.message);
             console.error('Error stack:', error.stack);
         }
-        throw error;
+        return { matches: [] }; // Fallback to prevent crash
     }
 }
