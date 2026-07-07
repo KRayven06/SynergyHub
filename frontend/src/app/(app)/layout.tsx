@@ -44,8 +44,7 @@ import {
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { UserProvider, useUser } from '@/contexts/UserContext';
 
-// ✅ Dynamic imports for better code splitting
-import { NotificationBell, SynergyHelp } from '@/components/DynamicImports';
+import { NotificationBell } from '@/components/DynamicImports';
 
 // Fallback data
 import { demoUser } from '@/lib/data';
@@ -255,7 +254,6 @@ function AppLayoutMain({ children }: { children: React.ReactNode }) {
         </main>
       </SidebarInset>
 
-      <SynergyHelp />
     </>
   );
 }
