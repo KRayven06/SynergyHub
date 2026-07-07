@@ -21,7 +21,7 @@ export async function POST(request) {
       description,
       techStack,
       githubLink,
-      owner: session.user?.id || session.user?._id || (session.user as any)?.id || (session.user as any)?._id, // Enforce session ID
+      owner: session.user?.id || session.user?._id, // Enforce session ID
       type,
       timeCommitment,
       teamSize
